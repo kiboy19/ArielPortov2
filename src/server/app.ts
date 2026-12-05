@@ -7,6 +7,7 @@ import type { AppDatabase } from "./db/client.js";
 import { blockPublicSignUp, requireAdmin, type AuthVariables } from "./middleware/auth.js";
 import { createAdminRoutes } from "./routes/admin.js";
 import { createAnalyticsAdminRoutes, createAnalyticsPublicRoutes } from "./routes/analytics.js";
+import { createCvRoutes } from "./routes/cv.js";
 import { createPublicRoutes } from "./routes/public.js";
 import { createUploadAdminRoutes, createUploadPublicRoutes } from "./routes/upload.js";
 
@@ -72,6 +73,7 @@ export function createApp(deps: AppDeps) {
 
   app.route("/api", createPublicRoutes(deps.db, { sendEmail }));
   app.route("/api", createAnalyticsPublicRoutes(deps.db, deps.env));
+  app.route("/api", createCvRoutes(deps.db));
 
   app.use("/api/admin/*", requireAdmin(auth));
   app.get("/api/admin/me", (c) => {
