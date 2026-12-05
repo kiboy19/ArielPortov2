@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
   Outlet,
@@ -14,6 +14,13 @@ import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
 import { trackPageView, type TrackPageViewPayload } from "./lib/api";
 import { FaIcon } from "./lib/icons";
+import { HomePage } from "./routes/HomePage";
+
+interface CvModalContextValue {
+  openCv: () => void;
+}
+
+const CvModalContext = createContext<CvModalContextValue | null>(null);
 
 export function resolveAnalyticsTarget(rawPathname: string): TrackPageViewPayload | null {
   const pathname = rawPathname === "/" ? "/" : rawPathname.replace(/\/+$/, "");
@@ -45,6 +52,9 @@ export function resolveAnalyticsTarget(rawPathname: string): TrackPageViewPayloa
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const lastTrackedPathRef = useRef<string | null>(null);
+  const [cvOpen, setCvOpen] = useState(false);
+  const openCv = useCallback(() => setCvOpen(true), []);
+  const cvContextValue = useMemo(() => ({ openCv }), [openCv]);
 
   useEffect(() => {
     if (lastTrackedPathRef.current === pathname) return;
@@ -57,7 +67,7 @@ function RootLayout() {
   }, [pathname]);
 
   return (
-    <>
+    <CvModalContext.Provider value={cvContextValue}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-[var(--accent)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--accent-ink)]"
@@ -65,16 +75,17 @@ function RootLayout() {
         Lewati ke konten utama
       </a>
       <Outlet />
-    </>
+      <AtsCvModal open={cvOpen} onClose={() => setCvOpen(false)} />
+    </CvModalContext.Provider>
   );
 }
 
 function PublicPlaceholder({ title, description }: { title: string; description: string }) {
-  const [cvOpen, setCvOpen] = useState(false);
+  const cvContext = useContext(CvModalContext);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar onOpenCv={() => setCvOpen(true)} />
+      <Navbar onOpenCv={cvContext?.openCv} />
       <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-12">
         <section className="bento-tile p-8 sm:p-10">
           <h1 className="font-display text-3xl font-bold text-[var(--text)] sm:text-4xl">{title}</h1>
@@ -82,7 +93,7 @@ function PublicPlaceholder({ title, description }: { title: string; description:
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setCvOpen(true)}
+              onClick={cvContext?.openCv}
               className="tactile-btn tactile-btn-accent"
             >
               <FaIcon icon="fa-solid fa-file-pdf" />
@@ -100,9 +111,13 @@ function PublicPlaceholder({ title, description }: { title: string; description:
         </section>
       </main>
       <Footer />
-      <AtsCvModal open={cvOpen} onClose={() => setCvOpen(false)} />
     </div>
   );
+}
+
+function HomeRouteView() {
+  const cvContext = useContext(CvModalContext);
+  return <HomePage onOpenCv={cvContext?.openCv} />;
 }
 
 function AuthOrDashboardPlaceholder({
@@ -140,9 +155,11 @@ function AuthOrDashboardPlaceholder({
 }
 
 function NotFoundView() {
+  const cvContext = useContext(CvModalContext);
+
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar />
+      <Navbar onOpenCv={cvContext?.openCv} />
       <main
         id="main-content"
         className="mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-5 py-16"
@@ -175,12 +192,7 @@ const rootRoute = createRootRoute({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => (
-    <PublicPlaceholder
-      title="Muhamad Ariel Septiadi"
-      description="Front-End Developer & UI/UX Designer — Tactile Bento OS shell siap menampung Hero, Project Deck, Skill Dock, Pengalaman, Sertifikat, Blog, dan Kontak."
-    />
-  ),
+  component: HomeRouteView,
 });
 
 const projectsRoute = createRoute({
