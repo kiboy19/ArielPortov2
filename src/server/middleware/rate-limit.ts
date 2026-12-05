@@ -5,7 +5,7 @@ export interface RateLimiterOptions {
   windowMs: number;
 }
 
-function getClientIp(c: Context): string {
+export function getClientIp(c: Context): string {
   const forwarded = c.req.header("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();

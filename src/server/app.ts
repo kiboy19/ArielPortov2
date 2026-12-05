@@ -6,7 +6,9 @@ import { createEmailSender, type EmailSender } from "./auth/email.js";
 import type { AppDatabase } from "./db/client.js";
 import { blockPublicSignUp, requireAdmin, type AuthVariables } from "./middleware/auth.js";
 import { createAdminRoutes } from "./routes/admin.js";
+import { createAnalyticsAdminRoutes, createAnalyticsPublicRoutes } from "./routes/analytics.js";
 import { createPublicRoutes } from "./routes/public.js";
+import { createUploadAdminRoutes, createUploadPublicRoutes } from "./routes/upload.js";
 
 export interface ServerEnv {
   baseURL: string;
@@ -69,6 +71,7 @@ export function createApp(deps: AppDeps) {
   app.all("/api/auth/*", (c) => auth.handler(c.req.raw));
 
   app.route("/api", createPublicRoutes(deps.db, { sendEmail }));
+  app.route("/api", createAnalyticsPublicRoutes(deps.db, deps.env));
 
   app.use("/api/admin/*", requireAdmin(auth));
   app.get("/api/admin/me", (c) => {
@@ -84,6 +87,10 @@ export function createApp(deps: AppDeps) {
     });
   });
   app.route("/api/admin", createAdminRoutes(deps.db));
+  app.route("/api/admin", createUploadAdminRoutes(deps.env.uploadDir));
+  app.route("/api/admin", createAnalyticsAdminRoutes(deps.db));
+
+  app.route("/uploads", createUploadPublicRoutes(deps.env.uploadDir));
 
   return app;
 }
