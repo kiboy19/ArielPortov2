@@ -16,6 +16,8 @@ import {
   parseCommaList,
   parseSortOrder,
   useUnauthorizedRedirect,
+  validateOptionalSlug,
+  validateOptionalUrl,
 } from "../../components/dashboard/dashboard-shared";
 import { isSafeMediaUrl } from "../../components/landing/bento-shared";
 import { apiFetch, type ProjectDto } from "../../lib/api";
@@ -38,7 +40,9 @@ interface ProjectFormValues {
   sortOrder: string;
 }
 
-type ProjectErrors = Partial<Record<"title" | "category" | "year" | "summary", string>>;
+type ProjectErrors = Partial<
+  Record<"title" | "slug" | "category" | "year" | "summary" | "liveUrl" | "repoUrl", string>
+>;
 
 const EMPTY_FORM: ProjectFormValues = {
   title: "",
@@ -98,9 +102,15 @@ function buildProjectPayload(values: ProjectFormValues) {
 function validateProject(values: ProjectFormValues): ProjectErrors {
   const errors: ProjectErrors = {};
   if (!values.title.trim()) errors.title = "Judul project wajib diisi.";
+  const slugErr = validateOptionalSlug(values.slug);
+  if (slugErr) errors.slug = slugErr;
   if (!values.category.trim()) errors.category = "Kategori wajib diisi.";
   if (values.year.trim().length < 2) errors.year = "Tahun minimal 2 karakter.";
   if (!values.summary.trim()) errors.summary = "Ringkasan wajib diisi.";
+  const liveErr = validateOptionalUrl(values.liveUrl);
+  if (liveErr) errors.liveUrl = liveErr;
+  const repoErr = validateOptionalUrl(values.repoUrl);
+  if (repoErr) errors.repoUrl = repoErr;
   return errors;
 }
 
@@ -283,10 +293,16 @@ export function ProjectsAdminPage() {
                 id="proj-slug"
                 type="text"
                 value={form.slug}
-                onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
+                onChange={(e) => {
+                  setForm((prev) => ({ ...prev, slug: e.target.value }));
+                  setErrors((prev) => ({ ...prev, slug: undefined }));
+                }}
                 placeholder="Otomatis dari judul jika dikosongkan"
+                aria-invalid={Boolean(errors.slug)}
+                aria-describedby={errors.slug ? "proj-slug-err" : undefined}
                 className={DASHBOARD_INPUT_CLASS}
               />
+              <FieldError id="proj-slug-err" message={errors.slug} />
             </div>
 
             <div>
@@ -419,10 +435,16 @@ export function ProjectsAdminPage() {
                 id="proj-live"
                 type="url"
                 value={form.liveUrl}
-                onChange={(e) => setForm((prev) => ({ ...prev, liveUrl: e.target.value }))}
+                onChange={(e) => {
+                  setForm((prev) => ({ ...prev, liveUrl: e.target.value }));
+                  setErrors((prev) => ({ ...prev, liveUrl: undefined }));
+                }}
                 placeholder="https://demo.example.com"
+                aria-invalid={Boolean(errors.liveUrl)}
+                aria-describedby={errors.liveUrl ? "proj-live-err" : undefined}
                 className={DASHBOARD_INPUT_CLASS}
               />
+              <FieldError id="proj-live-err" message={errors.liveUrl} />
             </div>
 
             <div>
@@ -433,10 +455,16 @@ export function ProjectsAdminPage() {
                 id="proj-repo"
                 type="url"
                 value={form.repoUrl}
-                onChange={(e) => setForm((prev) => ({ ...prev, repoUrl: e.target.value }))}
+                onChange={(e) => {
+                  setForm((prev) => ({ ...prev, repoUrl: e.target.value }));
+                  setErrors((prev) => ({ ...prev, repoUrl: undefined }));
+                }}
                 placeholder="https://github.com/..."
+                aria-invalid={Boolean(errors.repoUrl)}
+                aria-describedby={errors.repoUrl ? "proj-repo-err" : undefined}
                 className={DASHBOARD_INPUT_CLASS}
               />
+              <FieldError id="proj-repo-err" message={errors.repoUrl} />
             </div>
           </div>
 

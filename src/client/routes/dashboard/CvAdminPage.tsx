@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AtsCvSheet } from "../../components/AtsCvSheet";
 import {
   AdminBanner,
+  AdminErrorCard,
   AdminLoadingSkeleton,
   AdminPageHeader,
   getErrorMessage,
@@ -224,6 +225,13 @@ export function CvAdminPage() {
     certificatesQuery.isLoading ||
     skillsQuery.isLoading;
 
+  const failedListQueries = [
+    projectsQuery,
+    experiencesQuery,
+    certificatesQuery,
+    skillsQuery,
+  ].filter((q) => q.isError);
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -260,6 +268,14 @@ export function CvAdminPage() {
         <div className="space-y-4">
           {listsLoading ? (
             <AdminLoadingSkeleton rows={4} />
+          ) : failedListQueries.length > 0 ? (
+            <AdminErrorCard
+              title="Gagal memuat daftar kurasi CV"
+              error={failedListQueries[0]?.error}
+              onRetry={() => {
+                void Promise.all(failedListQueries.map((q) => q.refetch()));
+              }}
+            />
           ) : (
             <>
               <CurationGroup

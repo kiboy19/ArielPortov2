@@ -15,6 +15,7 @@ import {
   invalidateCmsCaches,
   parseCommaList,
   useUnauthorizedRedirect,
+  validateOptionalSlug,
 } from "../../components/dashboard/dashboard-shared";
 import { formatIdDate, useDebouncedValue } from "../../components/landing/bento-shared";
 import { apiFetch, type BlogPostDto } from "../../lib/api";
@@ -33,7 +34,7 @@ interface BlogFormValues {
   status: "draft" | "published";
 }
 
-type BlogErrors = Partial<Record<"title" | "excerpt" | "contentMd", string>>;
+type BlogErrors = Partial<Record<"title" | "slug" | "excerpt" | "contentMd", string>>;
 
 const EMPTY_BLOG_FORM: BlogFormValues = {
   title: "",
@@ -60,6 +61,8 @@ function postToForm(post: BlogPostDto): BlogFormValues {
 function validateBlog(values: BlogFormValues): BlogErrors {
   const errors: BlogErrors = {};
   if (!values.title.trim()) errors.title = "Judul artikel wajib diisi.";
+  const slugErr = validateOptionalSlug(values.slug);
+  if (slugErr) errors.slug = slugErr;
   if (!values.excerpt.trim()) errors.excerpt = "Ringkasan artikel wajib diisi.";
   if (!values.contentMd.trim()) errors.contentMd = "Konten Markdown wajib diisi.";
   return errors;
@@ -238,10 +241,16 @@ export function BlogAdminPage() {
                 id="blog-slug"
                 type="text"
                 value={form.slug}
-                onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
+                onChange={(e) => {
+                  setForm((prev) => ({ ...prev, slug: e.target.value }));
+                  setErrors((prev) => ({ ...prev, slug: undefined }));
+                }}
                 placeholder="Otomatis dari judul jika dikosongkan"
+                aria-invalid={Boolean(errors.slug)}
+                aria-describedby={errors.slug ? "blog-slug-err" : undefined}
                 className={DASHBOARD_INPUT_CLASS}
               />
+              <FieldError id="blog-slug-err" message={errors.slug} />
             </div>
 
             <div>

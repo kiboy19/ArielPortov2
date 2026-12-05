@@ -13,6 +13,7 @@ import {
   invalidateCmsCaches,
   parseSortOrder,
   useUnauthorizedRedirect,
+  validateOptionalUrl,
 } from "../../components/dashboard/dashboard-shared";
 import { isSafeMediaUrl } from "../../components/landing/bento-shared";
 import { apiFetch, type CertificateDto } from "../../lib/api";
@@ -29,7 +30,7 @@ interface CertificateFormValues {
   sortOrder: string;
 }
 
-type CertificateErrors = Partial<Record<"title" | "issuer" | "issueDate", string>>;
+type CertificateErrors = Partial<Record<"title" | "issuer" | "issueDate" | "credentialUrl", string>>;
 
 const EMPTY_CERT_FORM: CertificateFormValues = {
   title: "",
@@ -60,6 +61,8 @@ function validateCertificate(values: CertificateFormValues): CertificateErrors {
   if (!values.title.trim()) errors.title = "Nama sertifikat wajib diisi.";
   if (!values.issuer.trim()) errors.issuer = "Penerbit wajib diisi.";
   if (!values.issueDate.trim()) errors.issueDate = "Tanggal terbit wajib diisi.";
+  const urlErr = validateOptionalUrl(values.credentialUrl);
+  if (urlErr) errors.credentialUrl = urlErr;
   return errors;
 }
 
@@ -278,10 +281,16 @@ export function CertificatesAdminPage() {
                 id="cert-cred-url"
                 type="url"
                 value={form.credentialUrl}
-                onChange={(e) => setForm((prev) => ({ ...prev, credentialUrl: e.target.value }))}
+                onChange={(e) => {
+                  setForm((prev) => ({ ...prev, credentialUrl: e.target.value }));
+                  setErrors((prev) => ({ ...prev, credentialUrl: undefined }));
+                }}
                 placeholder="https://..."
+                aria-invalid={Boolean(errors.credentialUrl)}
+                aria-describedby={errors.credentialUrl ? "cert-cred-url-err" : undefined}
                 className={DASHBOARD_INPUT_CLASS}
               />
+              <FieldError id="cert-cred-url-err" message={errors.credentialUrl} />
             </div>
 
             <div>

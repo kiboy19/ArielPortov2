@@ -999,6 +999,117 @@ describe("Admin CMS Modules", () => {
     });
   });
 
+  it("validates optional slug and URLs inline on ProjectsAdminPage, BlogAdminPage, and CertificatesAdminPage before submit", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = getRequestUrl(input);
+      if (url.endsWith("/api/admin/projects")) return jsonResponse({ projects: [] });
+      if (url.includes("/api/admin/blog")) return jsonResponse({ posts: [] });
+      if (url.endsWith("/api/admin/certificates")) return jsonResponse({ certificates: [] });
+      return jsonResponse({});
+    });
+
+    // 1) ProjectsAdminPage: invalid slug, liveUrl, repoUrl
+    renderWithQueryAndRouter(<ProjectsAdminPage />, "/dashboard/projects");
+    fireEvent.click(await screen.findByRole("button", { name: /tambah project/i }));
+    fireEvent.change(screen.getByLabelText(/judul project/i), { target: { value: "Proj" } });
+    fireEvent.change(screen.getByLabelText(/kategori/i), { target: { value: "Web" } });
+    fireEvent.change(screen.getByLabelText(/tahun/i), { target: { value: "2026" } });
+    fireEvent.change(screen.getByLabelText(/ringkasan/i), { target: { value: "Ringkasan." } });
+    fireEvent.change(screen.getByLabelText(/slug url/i), { target: { value: "Invalid Slug!" } });
+    fireEvent.change(screen.getByLabelText(/url demo live/i), {
+      target: { value: "javascript:alert(1)" },
+    });
+    fireEvent.change(screen.getByLabelText(/url repositori/i), {
+      target: { value: "not-a-valid-url" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /simpan project/i }));
+
+    expect(screen.getByLabelText(/slug url/i)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/url demo live/i)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/url repositori/i)).toHaveAttribute("aria-invalid", "true");
+    expect(
+      fetchMock.mock.calls.some(([u, init]) => getRequestUrl(u).endsWith("/api/admin/projects") && init?.method === "POST")
+    ).toBe(false);
+
+    cleanup();
+
+    // 2) BlogAdminPage: invalid slug
+    renderWithQueryAndRouter(<BlogAdminPage />, "/dashboard/blog");
+    fireEvent.click(await screen.findByRole("button", { name: /tulis artikel/i }));
+    fireEvent.change(screen.getByLabelText(/judul artikel/i), { target: { value: "Judul" } });
+    fireEvent.change(screen.getByLabelText(/ringkasan \(excerpt\)/i), {
+      target: { value: "Excerpt." },
+    });
+    fireEvent.change(screen.getByLabelText(/konten markdown/i), { target: { value: "Isi." } });
+    fireEvent.change(screen.getByLabelText(/slug url/i), { target: { value: "Bad_Slug" } });
+    fireEvent.click(screen.getByRole("button", { name: /simpan artikel/i }));
+
+    expect(screen.getByLabelText(/slug url/i)).toHaveAttribute("aria-invalid", "true");
+    expect(
+      fetchMock.mock.calls.some(([u, init]) => getRequestUrl(u).includes("/api/admin/blog") && init?.method === "POST")
+    ).toBe(false);
+
+    cleanup();
+
+    // 3) CertificatesAdminPage: invalid credentialUrl
+    renderWithQueryAndRouter(<CertificatesAdminPage />, "/dashboard/certificates");
+    fireEvent.click(await screen.findByRole("button", { name: /tambah sertifikat/i }));
+    fireEvent.change(screen.getByLabelText(/nama sertifikat/i), { target: { value: "Cert" } });
+    fireEvent.change(screen.getByLabelText(/penerbit/i), { target: { value: "Dicoding" } });
+    fireEvent.change(screen.getByLabelText(/tanggal terbit/i), { target: { value: "2026" } });
+    fireEvent.change(screen.getByLabelText(/url verifikasi/i), {
+      target: { value: "javascript:void(0)" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /simpan sertifikat/i }));
+
+    expect(screen.getByLabelText(/url verifikasi/i)).toHaveAttribute("aria-invalid", "true");
+    expect(
+      fetchMock.mock.calls.some(
+        ([u, init]) => getRequestUrl(u).endsWith("/api/admin/certificates") && init?.method === "POST"
+      )
+    ).toBe(false);
+  });
+
+  it("CvAdminPage renders retryable error card when curation list queries fail instead of silent empty fallback", async () => {
+    let projectsAttempts = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = getRequestUrl(input);
+      if (url.endsWith("/api/admin/projects")) {
+        projectsAttempts += 1;
+        if (projectsAttempts === 1) {
+          return jsonResponse({ error: "Gagal mengambil daftar project" }, 500);
+        }
+        return jsonResponse({ projects: SAMPLE_PROJECTS });
+      }
+      if (url.endsWith("/api/admin/experiences")) return jsonResponse({ experiences: SAMPLE_EXPERIENCES });
+      if (url.endsWith("/api/admin/certificates")) return jsonResponse({ certificates: SAMPLE_CERTIFICATES });
+      if (url.endsWith("/api/admin/skills")) return jsonResponse({ skills: SAMPLE_SKILLS });
+      if (url.endsWith("/api/cv/data")) {
+        return jsonResponse({
+          profile: SAMPLE_PROFILE,
+          socials: SAMPLE_SOCIALS,
+          hardSkills: [],
+          softSkills: [],
+          workExperiences: [],
+          academicExperiences: [],
+          nonAcademicExperiences: [],
+          projects: SAMPLE_PROJECTS,
+          certificates: SAMPLE_CERTIFICATES,
+        });
+      }
+      return jsonResponse({});
+    });
+
+    renderWithQueryAndRouter(<CvAdminPage />, "/dashboard/cv");
+
+    const errorAlert = await screen.findByRole("alert");
+    expect(errorAlert).toHaveTextContent(/gagal mengambil daftar project/i);
+    expect(screen.queryByText("Belum ada data pada kategori ini.")).not.toBeInTheDocument();
+
+    fireEvent.click(within(errorAlert).getByRole("button", { name: /coba lagi/i }));
+    expect(await screen.findByRole("checkbox", { name: /rajahemat v2/i })).toBeInTheDocument();
+  });
+
   it("wires all 10 /dashboard/* routes in createAppRouter with zero Modul CMS placeholders", async () => {
     Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true });
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

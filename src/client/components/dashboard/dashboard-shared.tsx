@@ -3,6 +3,30 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ApiError } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
+import { isSafeUrl } from "../landing/bento-shared";
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Validates an optional URL slug against lowercase alphanumeric hyphenated format. */
+export function validateOptionalSlug(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > 200) return "Slug maksimal 200 karakter.";
+  if (!SLUG_PATTERN.test(trimmed)) {
+    return "Slug hanya boleh huruf kecil, angka, dan tanda hubung (-).";
+  }
+  return undefined;
+}
+
+/** Validates an optional URL field using isSafeUrl when non-empty. */
+export function validateOptionalUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (!isSafeUrl(trimmed)) {
+    return "URL tidak valid. Awali dengan https://, http://, atau /.";
+  }
+  return undefined;
+}
 
 export const DASHBOARD_INPUT_CLASS =
   "w-full min-h-[44px] rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/75 transition-colors focus:border-[var(--accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60";
