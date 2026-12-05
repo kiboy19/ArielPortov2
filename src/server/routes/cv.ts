@@ -9,7 +9,6 @@ import {
   skills,
   socialLinks,
 } from "../db/schema.js";
-import { renderAtsCvPdf } from "../pdf/AtsCvDocument.js";
 import { serializeExperience, serializeProject } from "./public.js";
 
 const CV_FILENAME = "CV-Muhamad-Ariel-Septiadi.pdf";
@@ -90,6 +89,7 @@ export function createCvRoutes(db: AppDatabase) {
 
   app.get("/cv/pdf", async (c) => {
     const data = assembleCvData(db);
+    const { renderAtsCvPdf } = await import("../pdf/AtsCvDocument.js");
     const pdfBuffer = await renderAtsCvPdf(data);
     const bytes = new Uint8Array(pdfBuffer);
     const disposition = c.req.query("preview") === "1" ? "inline" : "attachment";

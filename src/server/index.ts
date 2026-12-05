@@ -66,7 +66,11 @@ export function attachSpaRoutes<E extends Env>(
 function isDirectCliRun(): boolean {
   const entry = process.argv[1];
   if (!entry) return false;
-  return path.resolve(entry) === path.resolve(fileURLToPath(import.meta.url));
+  const resolvedEntry = path.resolve(entry);
+  const resolvedSelf = path.resolve(fileURLToPath(import.meta.url));
+  return process.platform === "win32"
+    ? resolvedEntry.toLowerCase() === resolvedSelf.toLowerCase()
+    : resolvedEntry === resolvedSelf;
 }
 
 function startServer(): void {
