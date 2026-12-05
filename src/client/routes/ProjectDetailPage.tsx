@@ -51,18 +51,32 @@ export function ProjectDetailPage({ slug, onOpenCv }: ProjectDetailPageProps) {
     [project]
   );
 
+  const isNotFound = error instanceof ApiError && error.status === 404;
+  const activeGallerySrc =
+    lightboxIndex !== null && galleryItems[lightboxIndex] ? galleryItems[lightboxIndex] : null;
+  const isLightboxOpen = activeGallerySrc !== null;
+
   useEffect(() => {
     setLightboxIndex(null);
   }, [slug]);
 
   useEffect(() => {
-    if (lightboxIndex === null) return;
+    if (!isLightboxOpen) return;
 
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [isLightboxOpen]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -104,14 +118,8 @@ export function ProjectDetailPage({ slug, onOpenCv }: ProjectDetailPageProps) {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
     };
-  }, [lightboxIndex, galleryItems.length]);
-
-  const isNotFound = error instanceof ApiError && error.status === 404;
-  const activeGallerySrc =
-    lightboxIndex !== null && galleryItems[lightboxIndex] ? galleryItems[lightboxIndex] : null;
+  }, [isLightboxOpen, galleryItems.length]);
 
   return (
     <PublicPageShell onOpenCv={onOpenCv}>

@@ -300,12 +300,27 @@ describe("ProjectsPage & ProjectDetailPage", () => {
 
     const galleryButtons = screen.getAllByRole("button", { name: /pratinjau galeri/i });
     expect(galleryButtons).toHaveLength(2);
-    fireEvent.click(galleryButtons[1]);
+    galleryButtons[0].focus();
+    fireEvent.click(galleryButtons[0]);
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveTextContent("Gambar 1 dari 2");
+
+    const nextButton = within(dialog).getByRole("button", { name: /berikutnya/i });
+    nextButton.focus();
+    expect(document.activeElement).toBe(nextButton);
+    fireEvent.click(nextButton);
+    expect(dialog).toHaveTextContent("Gambar 2 dari 2");
+    expect(document.activeElement).toBe(nextButton);
+
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    expect(dialog).toHaveTextContent("Gambar 1 dari 2");
+    expect(document.activeElement).toBe(nextButton);
+
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(galleryButtons[0]);
 
     cleanup();
     renderWithRouter(<ProjectDetailPage slug="missing-slug" />, "/projects/missing-slug");
