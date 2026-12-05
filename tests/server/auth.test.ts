@@ -6,6 +6,7 @@ import { createDb } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { seedDatabase } from "../../src/server/db/seed";
 import { createApp } from "../../src/server/app";
+import { createAuth } from "../../src/server/auth";
 import { createEmailSender } from "../../src/server/auth/email";
 
 const TEST_SECRET = "TestAuthSecret-9xQ4mL2pW8vK6nR3tY7bZ1";
@@ -86,6 +87,56 @@ describe("Better Auth single-owner lockout, session guard & password reset", () 
       expect(users[0].email).toBe("admin@ariel.web.id");
     } finally {
       cleanup();
+    }
+  });
+
+  it("enforces single-owner lockout at Better Auth databaseHooks layer even if Hono middleware is bypassed", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "portfolio-auth-hook-"));
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      await seedDatabase(db, {
+        adminEmail: "admin@ariel.web.id",
+        adminPassword: "OldPassword123!",
+        uploadDir: tmpDir,
+        seedAssetsDir: SEED_ASSETS_DIR,
+      });
+
+      const auth = createAuth(db, {
+        baseURL: "http://localhost:3001",
+        secret: TEST_SECRET,
+        trustedOrigins: ["http://localhost:3001", "http://localhost:5173"],
+        sendEmail: async () => {},
+      });
+
+      // Direct call to Better Auth handler (bypassing Hono blockPublicSignUp middleware)
+      const directRes = await auth.handler(
+        new Request("http://localhost:3001/api/auth/sign-up/email", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: "bypass@example.com",
+            password: "Password123!",
+            name: "Bypass User",
+          }),
+        })
+      );
+      expect(directRes.status).toBe(403);
+
+      // Direct server-side API call
+      await expect(
+        auth.api.signUpEmail({
+          body: {
+            email: "api-bypass@example.com",
+            password: "Password123!",
+            name: "API Bypass",
+          },
+        })
+      ).rejects.toMatchObject({ statusCode: 403 });
+
+      expect(db.select().from(user).all()).toHaveLength(1);
+    } finally {
+      sqlite.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
@@ -204,6 +255,33 @@ describe("Better Auth single-owner lockout, session guard & password reset", () 
     }
   });
 
+  it("rejects backslash-prefixed, protocol-relative, and untrusted redirectTo values in reset URL", async () => {
+    const { app, sentEmails, cleanup } = await setupSeededAuthApp();
+    try {
+      const maliciousRedirects = ["/\\evil.com", "//evil.com", "https://evil.example/steal"];
+      for (const redirectTo of maliciousRedirects) {
+        const res = await app.request("/api/auth/request-password-reset", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: "admin@ariel.web.id",
+            redirectTo,
+          }),
+        });
+        expect(res.status).toBe(200);
+      }
+
+      expect(sentEmails).toHaveLength(3);
+      for (const email of sentEmails) {
+        expect(email.text).toContain("http://localhost:3001/reset-password?token=");
+        expect(email.text).not.toContain("evil.com");
+        expect(email.text).not.toContain("evil.example");
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
   it("handles CORS credentials for configured clientURL and rejects untrusted origins", async () => {
     const { app, cleanup } = await setupSeededAuthApp();
     try {
@@ -276,5 +354,16 @@ describe("Better Auth single-owner lockout, session guard & password reset", () 
         text: "Reset link",
       })
     ).rejects.toThrow(/Resend/i);
+
+    infoSpy.mockClear();
+    const prodSender = createEmailSender({ NODE_ENV: "production" });
+    await expect(
+      prodSender({
+        to: "admin@ariel.web.id",
+        subject: "Reset Password",
+        text: "Click http://localhost:3001/reset-password?token=secret-token",
+      })
+    ).rejects.toThrow(/SMTP_HOST|RESEND_API_KEY/i);
+    expect(infoSpy).not.toHaveBeenCalled();
   });
 });

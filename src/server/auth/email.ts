@@ -16,6 +16,7 @@ export interface EmailEnv {
   SMTP_PASS?: string;
   SMTP_FROM?: string;
   RESEND_API_KEY?: string;
+  NODE_ENV?: string;
 }
 
 /** Creates an EmailSender backed by SMTP (Nodemailer), Resend REST API, or console logging in dev. */
@@ -64,6 +65,15 @@ export function createEmailSender(env: EmailEnv = process.env): EmailSender {
         const detail = await res.text().catch(() => "");
         throw new Error(`Resend API error (${res.status}): ${detail || res.statusText}`);
       }
+    };
+  }
+
+  const nodeEnv = env.NODE_ENV ?? process.env.NODE_ENV;
+  if (nodeEnv === "production") {
+    return async () => {
+      throw new Error(
+        "Email transport is not configured for production. Set SMTP_HOST or RESEND_API_KEY."
+      );
     };
   }
 

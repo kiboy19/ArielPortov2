@@ -41,7 +41,11 @@ function resolveAllowedOrigins(env: ServerEnv): string[] {
 export function createApp(deps: AppDeps) {
   const app = new Hono<{ Variables: AuthVariables }>();
   const allowedOrigins = resolveAllowedOrigins(deps.env);
-  const sendEmail = deps.sendEmail ?? createEmailSender();
+  const sendEmail =
+    deps.sendEmail ??
+    createEmailSender(
+      deps.env.nodeEnv ? { ...process.env, NODE_ENV: deps.env.nodeEnv } : process.env
+    );
   const auth = createAuth(deps.db, {
     baseURL: deps.env.baseURL,
     secret: deps.env.authSecret,
