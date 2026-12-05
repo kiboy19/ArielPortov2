@@ -151,6 +151,46 @@ export interface CvDataDto {
   certificates: CertificateDto[];
 }
 
+export type AnalyticsRange = "7d" | "30d" | "90d";
+
+export interface AnalyticsDailyPointDto {
+  date: string;
+  views: number;
+  uniqueVisitors?: number;
+}
+
+export interface AnalyticsTopPageDto {
+  path: string;
+  resourceType: string;
+  resourceSlug: string | null;
+  views: number;
+}
+
+export interface AnalyticsReferrerDto {
+  host: string;
+  views: number;
+}
+
+export interface AnalyticsOverviewDto {
+  range: AnalyticsRange;
+  totalViews: number;
+  uniqueVisitors: number;
+  dailySeries: AnalyticsDailyPointDto[];
+  topPages: AnalyticsTopPageDto[];
+  topReferrers: AnalyticsReferrerDto[];
+  devices: {
+    desktop: number;
+    mobile: number;
+    tablet: number;
+  };
+  counts: {
+    unreadMessages: number;
+    publishedPosts: number;
+    totalProjects: number;
+    totalComments: number;
+  };
+}
+
 export class ApiError extends Error {
   status: number;
   issues?: unknown;

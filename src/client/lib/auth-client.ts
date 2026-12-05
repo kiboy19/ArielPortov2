@@ -4,4 +4,8 @@ const baseURL = typeof window !== "undefined" ? window.location.origin : "http:/
 
 export const authClient = createAuthClient({
   baseURL,
+  fetchOptions: {
+    // Resolve globalThis.fetch dynamically per request so test spies and polyfills work cleanly.
+    customFetchImpl: (input, init) => globalThis.fetch(input, init),
+  },
 });

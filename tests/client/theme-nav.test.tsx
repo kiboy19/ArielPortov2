@@ -428,6 +428,15 @@ describe("apiFetch, analytics tracking, index.html & router", () => {
     window.scrollTo = vi.fn();
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/api/auth/get-session")) {
+        return new Response(
+          JSON.stringify({
+            user: { id: "u1", name: "Muhamad Ariel Septiadi", email: "admin@ariel.web.id" },
+            session: { id: "s1" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
       if (url.startsWith("/api/projects")) {
         return new Response(JSON.stringify({ projects: [] }), {
           status: 200,
@@ -463,6 +472,9 @@ describe("apiFetch, analytics tracking, index.html & router", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Kurasi CV ATS/i);
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    const dashboardAnalyticsCalls = fetchMock.mock.calls.filter(
+      ([url]) => url === "/api/analytics/track"
+    );
+    expect(dashboardAnalyticsCalls).toHaveLength(0);
   });
 });

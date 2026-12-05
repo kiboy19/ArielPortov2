@@ -12,13 +12,18 @@ import {
 import { AtsCvModal } from "./components/AtsCvModal";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
+import { DashboardLayout } from "./components/dashboard/DashboardLayout";
 import { trackPageView, type TrackPageViewPayload } from "./lib/api";
 import { FaIcon } from "./lib/icons";
 import { BlogDetailPage } from "./routes/BlogDetailPage";
 import { BlogPage } from "./routes/BlogPage";
+import { ForgotPasswordPage } from "./routes/ForgotPasswordPage";
 import { HomePage } from "./routes/HomePage";
+import { LoginPage } from "./routes/LoginPage";
 import { ProjectDetailPage } from "./routes/ProjectDetailPage";
 import { ProjectsPage } from "./routes/ProjectsPage";
+import { ResetPasswordPage } from "./routes/ResetPasswordPage";
+import { AnalyticsOverviewPage } from "./routes/dashboard/AnalyticsOverviewPage";
 
 interface CvModalContextValue {
   openCv: () => void;
@@ -111,7 +116,7 @@ function BlogDetailRouteView() {
   return <BlogDetailPage slug={slug} onOpenCv={cvContext?.openCv} />;
 }
 
-function AuthOrDashboardPlaceholder({
+function DashboardModulePlaceholder({
   title,
   description,
 }: {
@@ -119,29 +124,20 @@ function AuthOrDashboardPlaceholder({
   description: string;
 }) {
   return (
-    <main
-      id="main-content"
-      className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-5 py-12"
-    >
-      <section className="bento-tile p-8">
-        <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-text)]">
-          <FaIcon icon="fa-solid fa-shield-halved" />
-          <span>Admin &amp; Auth Shell</span>
-        </div>
-        <h1 className="mt-3 font-display text-2xl font-bold text-[var(--text)]">{title}</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">{description}</p>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <Link to="/" className="tactile-btn">
-            <FaIcon icon="fa-solid fa-arrow-left" />
-            <span>Kembali ke Beranda</span>
-          </Link>
-          <Link to="/login" className="tactile-btn tactile-btn-accent">
-            <FaIcon icon="fa-solid fa-lock" />
-            <span>Halaman Login</span>
-          </Link>
-        </div>
-      </section>
-    </main>
+    <section className="bento-tile max-w-2xl p-6 sm:p-8">
+      <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-text)]">
+        <FaIcon icon="fa-solid fa-layer-group" />
+        <span>Modul CMS</span>
+      </div>
+      <h1 className="mt-3 font-display text-2xl font-bold text-[var(--text)]">{title}</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">{description}</p>
+      <div className="mt-6">
+        <Link to="/dashboard" className="tactile-btn">
+          <FaIcon icon="fa-solid fa-arrow-left" />
+          <span>Kembali ke Overview</span>
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -213,51 +209,35 @@ const blogDetailRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  component: () => (
-    <AuthOrDashboardPlaceholder
-      title="Login Admin"
-      description="Autentikasi Better Auth untuk mengakses Dashboard CMS."
-    />
-  ),
+  component: LoginPage,
 });
 
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/forgot-password",
-  component: () => (
-    <AuthOrDashboardPlaceholder
-      title="Lupa Password"
-      description="Kirim tautan reset password ke email pemilik situs."
-    />
-  ),
+  component: ForgotPasswordPage,
 });
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reset-password",
-  component: () => (
-    <AuthOrDashboardPlaceholder
-      title="Atur Ulang Password"
-      description="Tetapkan password admin baru menggunakan token pemulihan."
-    />
-  ),
+  component: ResetPasswordPage,
 });
 
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dashboard",
-  component: () => <Outlet />,
+  component: () => (
+    <DashboardLayout>
+      <Outlet />
+    </DashboardLayout>
+  ),
 });
 
 const dashboardIndexRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: "/",
-  component: () => (
-    <AuthOrDashboardPlaceholder
-      title="Dashboard Overview & Analytics"
-      description="Ringkasan kunjungan pengunjung, pesan masuk, dan pintasan modul CMS."
-    />
-  ),
+  component: AnalyticsOverviewPage,
 });
 
 function createDashboardChildRoute<const TPath extends string>(
@@ -268,7 +248,7 @@ function createDashboardChildRoute<const TPath extends string>(
   return createRoute({
     getParentRoute: () => dashboardRoute,
     path,
-    component: () => <AuthOrDashboardPlaceholder title={title} description={description} />,
+    component: () => <DashboardModulePlaceholder title={title} description={description} />,
   });
 }
 
