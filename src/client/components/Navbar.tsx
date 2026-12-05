@@ -78,7 +78,7 @@ export function Navbar({ shortName = "Ariel Septiadi", portraitUrl, onOpenCv }: 
           <span className="truncate">{shortName}</span>
         </Link>
 
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-6 text-sm md:flex">
+        <nav aria-label="Navigasi utama" className="hidden items-center text-sm md:flex md:gap-4 lg:gap-6">
           {NAV_LINKS.map((item) => {
             const active = isNavActive(item.to);
             return (
@@ -124,19 +124,26 @@ export function Navbar({ shortName = "Ariel Septiadi", portraitUrl, onOpenCv }: 
             <button
               type="button"
               onClick={onOpenCv}
-              className="tactile-btn hidden lg:inline-flex"
+              className="tactile-btn hidden whitespace-nowrap md:inline-flex md:px-3 lg:px-4"
             >
               <FaIcon icon="fa-solid fa-file-pdf" className="text-[var(--accent-text)]" />
               <span>CV ATS</span>
             </button>
           ) : (
-            <a href="/api/cv/pdf" className="tactile-btn hidden lg:inline-flex">
+            <a
+              href="/api/cv/pdf"
+              className="tactile-btn hidden whitespace-nowrap md:inline-flex md:px-3 lg:px-4"
+            >
               <FaIcon icon="fa-solid fa-download" className="text-[var(--accent-text)]" />
               <span>Download CV</span>
             </a>
           )}
 
-          <Link to="/" hash="contact" className="tactile-btn tactile-btn-accent hidden sm:inline-flex">
+          <Link
+            to="/"
+            hash="contact"
+            className="tactile-btn tactile-btn-accent hidden whitespace-nowrap sm:inline-flex md:px-3 lg:px-4"
+          >
             <FaIcon icon="fa-solid fa-paper-plane" />
             <span>Rekrut Saya</span>
           </Link>

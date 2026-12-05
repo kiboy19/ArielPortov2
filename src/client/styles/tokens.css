@@ -90,92 +90,94 @@
   }
 }
 
-.bento-tile {
-  position: relative;
-  overflow: hidden;
-  border-radius: 24px;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  transition: border-color 0.25s ease;
-}
+@layer components {
+  .bento-tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    transition: border-color 0.25s ease;
+  }
 
-.bento-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 50%),
-    var(--spot),
-    transparent 65%
-  );
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
+  .bento-tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      var(--spot),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
 
-.bento-tile:hover::before {
-  opacity: 1;
-}
+  .bento-tile:hover::before {
+    opacity: 1;
+  }
 
-.bento-tile:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-}
+  .bento-tile:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  }
 
-.nav-pill {
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
+  .nav-pill {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 
-.tactile-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0.58rem 1.1rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background-color: var(--surface-2);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 0.875rem;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
+  .tactile-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.58rem 1.1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background-color: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
 
-.tactile-btn:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
+  .tactile-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
 
-.tactile-btn-accent {
-  background-color: var(--accent);
-  color: var(--accent-ink);
-  border-color: transparent;
-}
+  .tactile-btn-accent {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+  }
 
-.tactile-btn-accent:hover {
-  border-color: transparent;
-  filter: brightness(1.06);
-}
+  .tactile-btn-accent:hover {
+    border-color: transparent;
+    filter: brightness(1.06);
+  }
 
-.tactile-icon-btn {
-  display: inline-grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background-color: var(--surface-2);
-  color: var(--text);
-  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
+  .tactile-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background-color: var(--surface-2);
+    color: var(--text);
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  }
 
-.tactile-icon-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent-text);
+  .tactile-icon-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

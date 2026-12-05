@@ -50,6 +50,11 @@ function ExperienceTextSection({ title, items }: { title: string; items: Experie
 export function AtsCvModal({ open, onClose }: AtsCvModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["cv", "data"],
@@ -70,7 +75,7 @@ export function AtsCvModal({ open, onClose }: AtsCvModalProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -96,7 +101,7 @@ export function AtsCvModal({ open, onClose }: AtsCvModalProps) {
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

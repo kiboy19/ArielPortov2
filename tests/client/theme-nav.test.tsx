@@ -169,6 +169,21 @@ describe("Navbar & Footer", () => {
     expect(screen.getByRole("navigation", { name: /menu mobile/i })).toBeInTheDocument();
   });
 
+  it("exposes desktop CV control starting at tablet md breakpoint", async () => {
+    const onOpenCv = vi.fn();
+    renderWithTestShell(<Navbar onOpenCv={onOpenCv} />);
+
+    const cvBtn = await screen.findByRole("button", { name: /cv ats/i });
+    expect(cvBtn.className).toContain("md:inline-flex");
+    expect(cvBtn.className).not.toContain("lg:inline-flex");
+
+    cleanup();
+    renderWithTestShell(<Navbar />);
+    const downloadLink = await screen.findByRole("link", { name: /download cv/i });
+    expect(downloadLink.className).toContain("md:inline-flex");
+    expect(downloadLink.className).not.toContain("lg:inline-flex");
+  });
+
   it("renders Footer with copyright, social icons, and admin dashboard link", async () => {
     renderWithTestShell(
       <Footer
@@ -304,6 +319,58 @@ describe("AtsCvModal", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not steal focus on parent rerender with new onClose and invokes latest onClose on Escape", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          profile: null,
+          socials: [],
+          hardSkills: [],
+          softSkills: [],
+          workExperiences: [],
+          academicExperiences: [],
+          nonAcademicExperiences: [],
+          projects: [],
+          certificates: [],
+        } satisfies CvDataDto),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      )
+    );
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const firstOnClose = vi.fn();
+    const secondOnClose = vi.fn();
+
+    const { rerender } = render(
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <AtsCvModal open={true} onClose={firstOnClose} />
+        </QueryClientProvider>
+      </ThemeProvider>
+    );
+
+    const downloadLink = await screen.findByRole("link", { name: /download pdf/i });
+    downloadLink.focus();
+    expect(document.activeElement).toBe(downloadLink);
+
+    rerender(
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <AtsCvModal open={true} onClose={secondOnClose} />
+        </QueryClientProvider>
+      </ThemeProvider>
+    );
+
+    expect(document.activeElement).toBe(downloadLink);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(firstOnClose).not.toHaveBeenCalled();
+    expect(secondOnClose).toHaveBeenCalledTimes(1);
   });
 });
 
