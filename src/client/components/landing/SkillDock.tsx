@@ -17,6 +17,7 @@ function isCoarsePointer(): boolean {
 export function SkillDock({ skills }: SkillDockProps) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeSkillId, setActiveSkillId] = useState<number | null>(null);
+  const [failedLogos, setFailedLogos] = useState<Set<string>>(() => new Set());
 
   const hardSkills = skills.filter((s) => s.type === "hard");
   const softSkills = skills.filter((s) => s.type === "soft");
@@ -68,39 +69,50 @@ export function SkillDock({ skills }: SkillDockProps) {
           onMouseLeave={handleDockMouseLeave}
           className="flex min-h-[112px] flex-wrap items-end justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6"
         >
-          {hardSkills.map((skill, idx) => (
-            <button
-              key={skill.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              type="button"
-              aria-label={skill.name}
-              onClick={() => setActiveSkillId(skill.id)}
-              onFocus={() => setActiveSkillId(skill.id)}
-              className="group relative grid h-[54px] w-[54px] origin-bottom place-items-center rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] transition-[transform,border-color] duration-150 ease-out hover:border-[var(--accent)] focus-visible:border-[var(--accent)]"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text)] px-2 py-0.5 text-[11px] font-semibold text-[var(--bg)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          {hardSkills.map((skill, idx) => {
+            const logoKey = `${skill.id}:${skill.logoUrl ?? ""}`;
+            return (
+              <button
+                key={skill.id}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                type="button"
+                aria-label={skill.name}
+                onClick={() => setActiveSkillId(skill.id)}
+                onFocus={() => setActiveSkillId(skill.id)}
+                className="group relative grid h-[54px] w-[54px] origin-bottom place-items-center rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] transition-[transform,border-color] duration-150 ease-out hover:border-[var(--accent)] focus-visible:border-[var(--accent)]"
               >
-                {skill.name}
-              </span>
-              {isSafeMediaUrl(skill.logoUrl) ? (
-                <img
-                  src={skill.logoUrl}
-                  alt={skill.name}
-                  loading="lazy"
-                  className="pointer-events-none h-[30px] w-[30px] object-contain"
-                />
-              ) : (
-                <FaIcon
-                  icon={skill.faIcon || "fa-solid fa-code"}
-                  className="text-lg text-[var(--accent-text)]"
-                />
-              )}
-            </button>
-          ))}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text)] px-2 py-0.5 text-[11px] font-semibold text-[var(--bg)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  {skill.name}
+                </span>
+                {isSafeMediaUrl(skill.logoUrl) && !failedLogos.has(logoKey) ? (
+                  <img
+                    src={skill.logoUrl}
+                    alt={skill.name}
+                    loading="lazy"
+                    onError={() =>
+                      setFailedLogos((prev) => {
+                        if (prev.has(logoKey)) return prev;
+                        const next = new Set(prev);
+                        next.add(logoKey);
+                        return next;
+                      })
+                    }
+                    className="pointer-events-none h-[30px] w-[30px] object-contain"
+                  />
+                ) : (
+                  <FaIcon
+                    icon={skill.faIcon || "fa-solid fa-code"}
+                    className="text-lg text-[var(--accent-text)]"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 

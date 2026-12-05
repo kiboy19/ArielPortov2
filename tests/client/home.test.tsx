@@ -618,4 +618,46 @@ describe("Landing Page Components (Tactile Bento OS)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Terlalu banyak permintaan");
     expect(screen.getByLabelText(/pesan/i)).toHaveValue("Halo Ariel");
   });
+
+  it("SkillDock falls back to FaIcon when a hard-skill logo image fails to load", async () => {
+    renderWithTestShell(<SkillDock skills={SAMPLE_PORTFOLIO.skills} />);
+
+    const reactLogo = await screen.findByAltText("React JS");
+    fireEvent.error(reactLogo);
+
+    expect(screen.queryByAltText("React JS")).not.toBeInTheDocument();
+    const reactBtn = screen.getByRole("button", { name: "React JS" });
+    expect(reactBtn.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("ExperienceSection supports roving tabIndex and keyboard focus on ArrowLeft, ArrowRight, Home, and End", async () => {
+    renderWithTestShell(<ExperienceSection experiences={SAMPLE_PORTFOLIO.experiences} />);
+
+    const workTab = await screen.findByRole("tab", { name: "Pekerjaan" });
+    const academicTab = screen.getByRole("tab", { name: "Akademik" });
+    const nonAcademicTab = screen.getByRole("tab", { name: "Non-Akademik" });
+
+    expect(workTab).toHaveAttribute("tabindex", "0");
+    expect(academicTab).toHaveAttribute("tabindex", "-1");
+    expect(nonAcademicTab).toHaveAttribute("tabindex", "-1");
+
+    workTab.focus();
+    fireEvent.keyDown(workTab, { key: "ArrowRight" });
+    expect(academicTab).toHaveAttribute("aria-selected", "true");
+    expect(academicTab).toHaveAttribute("tabindex", "0");
+    expect(workTab).toHaveAttribute("tabindex", "-1");
+    expect(document.activeElement).toBe(academicTab);
+
+    fireEvent.keyDown(academicTab, { key: "End" });
+    expect(nonAcademicTab).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(nonAcademicTab);
+
+    fireEvent.keyDown(nonAcademicTab, { key: "ArrowLeft" });
+    expect(academicTab).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(academicTab);
+
+    fireEvent.keyDown(academicTab, { key: "Home" });
+    expect(workTab).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(workTab);
+  });
 });

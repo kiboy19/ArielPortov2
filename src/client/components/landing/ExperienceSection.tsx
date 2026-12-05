@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import type { ExperienceDto } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
 import { handleTilePointerMove } from "./bento-shared";
@@ -15,15 +15,21 @@ const TABS: Array<{ key: ExperienceDto["category"]; label: string; icon: string 
 
 export function ExperienceSection({ experiences }: ExperienceSectionProps) {
   const [activeTab, setActiveTab] = useState<ExperienceDto["category"]>("work");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const filtered = experiences.filter((exp) => exp.category === activeTab);
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = TABS.length - 1;
+
+    if (nextIndex === null) return;
     event.preventDefault();
-    const nextIndex =
-      event.key === "ArrowRight" ? (index + 1) % TABS.length : (index - 1 + TABS.length) % TABS.length;
     setActiveTab(TABS[nextIndex].key);
+    tabRefs.current[nextIndex]?.focus();
   };
 
   return (
@@ -48,9 +54,13 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
             return (
               <button
                 key={tab.key}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
                 id={`exp-tab-${tab.key}`}
                 type="button"
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 aria-controls="exp-tabpanel"
                 onClick={() => setActiveTab(tab.key)}
