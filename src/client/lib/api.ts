@@ -112,6 +112,28 @@ export interface BlogCommentDto {
   createdAt: string | number | Date;
 }
 
+export interface AdminCommentDto {
+  id: number;
+  postId: number;
+  guestName: string;
+  guestEmail: string | null;
+  content: string;
+  status: "approved" | "hidden";
+  createdAt: string | number | Date;
+  postTitle: string;
+  postSlug: string;
+}
+
+export interface ContactMessageDto {
+  id: number;
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string | number | Date;
+}
+
 export interface ProjectsListDto {
   projects: ProjectDto[];
 }

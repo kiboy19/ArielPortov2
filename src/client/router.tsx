@@ -24,6 +24,16 @@ import { ProjectDetailPage } from "./routes/ProjectDetailPage";
 import { ProjectsPage } from "./routes/ProjectsPage";
 import { ResetPasswordPage } from "./routes/ResetPasswordPage";
 import { AnalyticsOverviewPage } from "./routes/dashboard/AnalyticsOverviewPage";
+import { BlogAdminPage } from "./routes/dashboard/BlogAdminPage";
+import { CertificatesAdminPage } from "./routes/dashboard/CertificatesAdminPage";
+import { CommentsAdminPage } from "./routes/dashboard/CommentsAdminPage";
+import { CvAdminPage } from "./routes/dashboard/CvAdminPage";
+import { ExperienceAdminPage } from "./routes/dashboard/ExperienceAdminPage";
+import { MessagesAdminPage } from "./routes/dashboard/MessagesAdminPage";
+import { ProfilePage } from "./routes/dashboard/ProfilePage";
+import { ProjectsAdminPage } from "./routes/dashboard/ProjectsAdminPage";
+import { SkillsAdminPage } from "./routes/dashboard/SkillsAdminPage";
+import { SocialsAdminPage } from "./routes/dashboard/SocialsAdminPage";
 
 interface CvModalContextValue {
   openCv: () => void;
@@ -114,31 +124,6 @@ function BlogDetailRouteView() {
   const { slug } = blogDetailRoute.useParams();
   const cvContext = useContext(CvModalContext);
   return <BlogDetailPage slug={slug} onOpenCv={cvContext?.openCv} />;
-}
-
-function DashboardModulePlaceholder({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <section className="bento-tile max-w-2xl p-6 sm:p-8">
-      <div className="flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-text)]">
-        <FaIcon icon="fa-solid fa-layer-group" />
-        <span>Modul CMS</span>
-      </div>
-      <h1 className="mt-3 font-display text-2xl font-bold text-[var(--text)]">{title}</h1>
-      <p className="mt-2 text-sm text-[var(--muted)]">{description}</p>
-      <div className="mt-6">
-        <Link to="/dashboard" className="tactile-btn">
-          <FaIcon icon="fa-solid fa-arrow-left" />
-          <span>Kembali ke Overview</span>
-        </Link>
-      </div>
-    </section>
-  );
 }
 
 function NotFoundView() {
@@ -240,68 +225,56 @@ const dashboardIndexRoute = createRoute({
   component: AnalyticsOverviewPage,
 });
 
-function createDashboardChildRoute<const TPath extends string>(
-  path: TPath,
-  title: string,
-  description: string
-) {
-  return createRoute({
-    getParentRoute: () => dashboardRoute,
-    path,
-    component: () => <DashboardModulePlaceholder title={title} description={description} />,
-  });
-}
-
-const dashboardProfileRoute = createDashboardChildRoute(
-  "profile",
-  "Kelola Profil",
-  "Ubah biodata, teks pengenalan, status ketersediaan, dan foto profil."
-);
-const dashboardProjectsRoute = createDashboardChildRoute(
-  "projects",
-  "Kelola Project",
-  "Tambah, edit, unggah gambar, dan atur tampil di CV ATS."
-);
-const dashboardBlogRoute = createDashboardChildRoute(
-  "blog",
-  "Kelola Blog",
-  "Tulis artikel Markdown, kelola tag, dan publikasikan tulisan."
-);
-const dashboardCommentsRoute = createDashboardChildRoute(
-  "comments",
-  "Moderasi Komentar",
-  "Tinjau, tampilkan, sembunyikan, atau hapus komentar tamu."
-);
-const dashboardSkillsRoute = createDashboardChildRoute(
-  "skills",
-  "Kelola Skill",
-  "Atur Hard Skills dengan logo dan Soft Skills dengan ikon Font Awesome."
-);
-const dashboardExperienceRoute = createDashboardChildRoute(
-  "experience",
-  "Kelola Pengalaman",
-  "Catat riwayat pekerjaan, akademik, dan non-akademik."
-);
-const dashboardCertificatesRoute = createDashboardChildRoute(
-  "certificates",
-  "Kelola Sertifikat",
-  "Unggah foto sertifikat untuk galeri web dan teks ringkas untuk CV ATS."
-);
-const dashboardSocialsRoute = createDashboardChildRoute(
-  "socials",
-  "Kelola Sosial Media",
-  "Atur tautan sosial media aktif dan ikon Font Awesome."
-);
-const dashboardMessagesRoute = createDashboardChildRoute(
-  "messages",
-  "Pesan Kontak",
-  "Baca pesan dari rekruter dan tandai sudah dibaca."
-);
-const dashboardCvRoute = createDashboardChildRoute(
-  "cv",
-  "Kurasi CV ATS",
-  "Pilih item yang disertakan pada PDF CV ATS-friendly."
-);
+const dashboardProfileRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "profile",
+  component: ProfilePage,
+});
+const dashboardProjectsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "projects",
+  component: ProjectsAdminPage,
+});
+const dashboardBlogRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "blog",
+  component: BlogAdminPage,
+});
+const dashboardCommentsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "comments",
+  component: CommentsAdminPage,
+});
+const dashboardSkillsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "skills",
+  component: SkillsAdminPage,
+});
+const dashboardExperienceRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "experience",
+  component: ExperienceAdminPage,
+});
+const dashboardCertificatesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "certificates",
+  component: CertificatesAdminPage,
+});
+const dashboardSocialsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "socials",
+  component: SocialsAdminPage,
+});
+const dashboardMessagesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "messages",
+  component: MessagesAdminPage,
+});
+const dashboardCvRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: "cv",
+  component: CvAdminPage,
+});
 
 export const routeTree = rootRoute.addChildren([
   homeRoute,
