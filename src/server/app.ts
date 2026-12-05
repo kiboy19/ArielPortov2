@@ -5,6 +5,8 @@ import { createAuth } from "./auth/index.js";
 import { createEmailSender, type EmailSender } from "./auth/email.js";
 import type { AppDatabase } from "./db/client.js";
 import { blockPublicSignUp, requireAdmin, type AuthVariables } from "./middleware/auth.js";
+import { createAdminRoutes } from "./routes/admin.js";
+import { createPublicRoutes } from "./routes/public.js";
 
 export interface ServerEnv {
   baseURL: string;
@@ -66,6 +68,8 @@ export function createApp(deps: AppDeps) {
   app.use("/api/auth/*", blockPublicSignUp(deps.db));
   app.all("/api/auth/*", (c) => auth.handler(c.req.raw));
 
+  app.route("/api", createPublicRoutes(deps.db, { sendEmail }));
+
   app.use("/api/admin/*", requireAdmin(auth));
   app.get("/api/admin/me", (c) => {
     const currentUser = c.get("user");
@@ -79,6 +83,7 @@ export function createApp(deps: AppDeps) {
       },
     });
   });
+  app.route("/api/admin", createAdminRoutes(deps.db));
 
   return app;
 }
