@@ -9,3 +9,25 @@ export const authClient = createAuthClient({
     customFetchImpl: (input, init) => globalThis.fetch(input, init),
   },
 });
+
+/** Refreshes the session atom and waits for any 10ms $sessionSignal-triggered refetch to settle. */
+export async function settleSessionRefetch(refetch: () => Promise<void>): Promise<void> {
+  await refetch();
+  const sessionAtom = authClient.$store?.atoms?.session;
+  if (!sessionAtom || !sessionAtom.get().isRefetching) {
+    return;
+  }
+
+  await new Promise<void>((resolve) => {
+    const unlisten = sessionAtom.listen((state) => {
+      if (!state.isRefetching) {
+        unlisten();
+        resolve();
+      }
+    });
+    if (!sessionAtom.get().isRefetching) {
+      unlisten();
+      resolve();
+    }
+  });
+}

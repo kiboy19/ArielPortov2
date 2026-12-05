@@ -242,6 +242,28 @@ describe("AnalyticsChart", () => {
     expect(tooltipStatus).toHaveTextContent(/48 kunjungan/i);
     expect(tooltipStatus).toHaveTextContent(/22 pengunjung unik/i);
   });
+
+  it("aligns SVG and interactive bar buttons inside an unpadded relative aspect-[720/250] wrapper using pure viewBox percentages", () => {
+    render(<AnalyticsChart dailySeries={ANALYTICS_7D.dailySeries} />);
+
+    const chartSvg = screen.getByRole("img", { name: "Grafik tren kunjungan harian" });
+    expect(chartSvg).toHaveClass("block", "h-auto", "w-full");
+
+    const wrapper = chartSvg.parentElement as HTMLElement;
+    expect(wrapper).toHaveClass("relative", "aspect-[720/250]");
+    expect(wrapper.className).not.toMatch(/\bp-\d/);
+
+    const barTriggers = screen.getAllByRole("button", { name: /kunjungan/i });
+    const slotWidth = 660 / 7;
+    const expectedWidthPct = (slotWidth / 720) * 100;
+    const expectedBar0LeftPct = (44 / 720) * 100;
+    const expectedBar2LeftPct = ((44 + 2 * slotWidth) / 720) * 100;
+
+    expect(parseFloat(barTriggers[0].style.left)).toBeCloseTo(expectedBar0LeftPct, 4);
+    expect(parseFloat(barTriggers[0].style.width)).toBeCloseTo(expectedWidthPct, 4);
+    expect(parseFloat(barTriggers[2].style.left)).toBeCloseTo(expectedBar2LeftPct, 4);
+    expect(parseFloat(barTriggers[2].style.width)).toBeCloseTo(expectedWidthPct, 4);
+  });
 });
 
 describe("Better Auth Pages (/login, /forgot-password, /reset-password)", () => {
@@ -623,5 +645,80 @@ describe("AnalyticsOverviewPage & Full Router Wiring", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: /atur ulang password/i })
     ).toBeInTheDocument();
+  });
+
+  it("awaits session refetch before navigating on sign-in and sign-out so /login and /dashboard never bounce", async () => {
+    Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true });
+    let sessionActive = false;
+    let getSessionCount = 0;
+
+    setupSessionFetch(async (input, init) => {
+      const url = getRequestUrl(input);
+      if (url.includes("/api/auth/get-session")) {
+        getSessionCount += 1;
+        if (getSessionCount > 1) {
+          // Exceed Better Auth's 10ms $sessionSignal delay to prove navigation awaits settled refetch.
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        return jsonResponse(sessionActive ? ADMIN_SESSION : null);
+      }
+      if (url.includes("/api/auth/sign-in/email") && init?.method === "POST") {
+        sessionActive = true;
+        return jsonResponse({ user: ADMIN_SESSION.user, token: "tok_123" });
+      }
+      if (url.includes("/api/auth/sign-out") && init?.method === "POST") {
+        sessionActive = false;
+        return jsonResponse({ success: true });
+      }
+      if (url.startsWith("/api/admin/analytics")) {
+        return jsonResponse(ANALYTICS_7D);
+      }
+      return new Response(null, { status: 204 });
+    });
+
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ["/login"] }));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const pathTransitions: string[] = [];
+    const unsubscribe = router.history.subscribe(() => {
+      pathTransitions.push(router.history.location.pathname);
+    });
+
+    try {
+      render(
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </ThemeProvider>
+      );
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: /masuk ke dashboard/i })
+      ).toBeInTheDocument();
+
+      pathTransitions.length = 0;
+      fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "admin@ariel.web.id" } });
+      fireEvent.change(screen.getByLabelText(/^password$/i), {
+        target: { value: "CorrectPass123!" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /masuk ke dashboard/i }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: /overview & analytics/i })
+      ).toBeInTheDocument();
+      // Must transition directly to /dashboard with zero /dashboard -> /login -> /dashboard bounce.
+      expect(pathTransitions).toEqual(["/dashboard"]);
+
+      pathTransitions.length = 0;
+      fireEvent.click(screen.getByRole("button", { name: /keluar/i }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: /masuk ke dashboard/i })
+      ).toBeInTheDocument();
+      // Must transition directly to /login with zero /login -> /dashboard -> /login bounce.
+      expect(pathTransitions).toEqual(["/login"]);
+    } finally {
+      unsubscribe();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { authClient } from "../../lib/auth-client";
+import { authClient, settleSessionRefetch } from "../../lib/auth-client";
 import { FaIcon } from "../../lib/icons";
 import { useTheme } from "../../lib/theme";
 
@@ -46,16 +46,16 @@ function isNavItemActive(pathname: string, to: DashboardNavItem["to"]): boolean 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending, refetch } = authClient.useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
-    if (!isPending && !session?.user) {
+    if (!signingOut && !isPending && !session?.user) {
       void navigate({ to: "/login", replace: true });
     }
-  }, [isPending, navigate, session]);
+  }, [isPending, navigate, session, signingOut]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -77,6 +77,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     try {
       await authClient.signOut();
     } finally {
+      await settleSessionRefetch(refetch).catch(() => undefined);
       setSigningOut(false);
       await navigate({ to: "/login", replace: true });
     }

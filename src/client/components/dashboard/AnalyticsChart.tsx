@@ -87,98 +87,91 @@ export function AnalyticsChart({ dailySeries, series }: AnalyticsChartProps) {
         )}
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/40 p-3">
-        <svg
-          role="img"
-          aria-label="Grafik tren kunjungan harian"
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="h-56 w-full select-none"
-        >
-          <title>Grafik tren kunjungan harian</title>
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="100%" stopColor="#2563eb" />
-            </linearGradient>
-          </defs>
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/40 p-3">
+        <div className="relative aspect-[720/250] w-full">
+          <svg
+            role="img"
+            aria-label="Grafik tren kunjungan harian"
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="block h-auto w-full select-none"
+          >
+            <title>Grafik tren kunjungan harian</title>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#60a5fa" />
+                <stop offset="100%" stopColor="#2563eb" />
+              </linearGradient>
+            </defs>
 
-          {[
-            { value: maxViews, y: padTop },
-            { value: midViews, y: padTop + plotHeight / 2 },
-            { value: 0, y: padTop + plotHeight },
-          ].map((tick, idx) => (
-            <g key={`${tick.value}-${idx}`}>
-              <line
-                x1={padLeft}
-                y1={tick.y}
-                x2={svgWidth - padRight}
-                y2={tick.y}
-                stroke="var(--border)"
-                strokeDasharray={idx === 2 ? undefined : "4 4"}
-              />
-              <text
-                x={padLeft - 8}
-                y={tick.y + 4}
-                textAnchor="end"
-                fill="var(--muted)"
-                fontSize="11"
-                fontFamily="var(--font-mono)"
-              >
-                {tick.value}
-              </text>
-            </g>
-          ))}
+            {[
+              { value: maxViews, y: padTop },
+              { value: midViews, y: padTop + plotHeight / 2 },
+              { value: 0, y: padTop + plotHeight },
+            ].map((tick, idx) => (
+              <g key={`${tick.value}-${idx}`}>
+                <line
+                  x1={padLeft}
+                  y1={tick.y}
+                  x2={svgWidth - padRight}
+                  y2={tick.y}
+                  stroke="var(--border)"
+                  strokeDasharray={idx === 2 ? undefined : "4 4"}
+                />
+                <text
+                  x={padLeft - 8}
+                  y={tick.y + 4}
+                  textAnchor="end"
+                  fill="var(--muted)"
+                  fontSize="11"
+                  fontFamily="var(--font-mono)"
+                >
+                  {tick.value}
+                </text>
+              </g>
+            ))}
 
+            {points.map((point, index) => {
+              const barHeight = point.views > 0 ? Math.max(4, (point.views / maxViews) * plotHeight) : 0;
+              const x = padLeft + index * slotWidth + (slotWidth - barWidth) / 2;
+              const y = padTop + plotHeight - barHeight;
+              const isActive = activeIndex === index;
+
+              return (
+                <rect
+                  key={point.date}
+                  x={x}
+                  y={y}
+                  width={barWidth}
+                  height={barHeight}
+                  rx={Math.min(6, barWidth / 2)}
+                  fill={isActive ? "var(--accent-text)" : `url(#${gradientId})`}
+                  opacity={activeIndex !== null && !isActive ? 0.55 : 1}
+                />
+              );
+            })}
+
+            {xTickIndices.map((idx) => {
+              const x = padLeft + idx * slotWidth + slotWidth / 2;
+              const anchor = idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle";
+              return (
+                <text
+                  key={`tick-${points[idx].date}`}
+                  x={idx === 0 ? padLeft : idx === points.length - 1 ? svgWidth - padRight : x}
+                  y={svgHeight - 10}
+                  textAnchor={anchor}
+                  fill="var(--muted)"
+                  fontSize="11"
+                  fontFamily="var(--font-mono)"
+                >
+                  {formatShortDate(points[idx].date)}
+                </text>
+              );
+            })}
+          </svg>
+
+          {/* Keyboard & hover interactive slots mapped 1:1 to SVG viewBox percentages */}
           {points.map((point, index) => {
-            const barHeight = point.views > 0 ? Math.max(4, (point.views / maxViews) * plotHeight) : 0;
-            const x = padLeft + index * slotWidth + (slotWidth - barWidth) / 2;
-            const y = padTop + plotHeight - barHeight;
-            const isActive = activeIndex === index;
-
-            return (
-              <rect
-                key={point.date}
-                x={x}
-                y={y}
-                width={barWidth}
-                height={barHeight}
-                rx={Math.min(6, barWidth / 2)}
-                fill={isActive ? "var(--accent-text)" : `url(#${gradientId})`}
-                opacity={activeIndex !== null && !isActive ? 0.55 : 1}
-              />
-            );
-          })}
-
-          {xTickIndices.map((idx) => {
-            const x = padLeft + idx * slotWidth + slotWidth / 2;
-            const anchor = idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle";
-            return (
-              <text
-                key={`tick-${points[idx].date}`}
-                x={idx === 0 ? padLeft : idx === points.length - 1 ? svgWidth - padRight : x}
-                y={svgHeight - 10}
-                textAnchor={anchor}
-                fill="var(--muted)"
-                fontSize="11"
-                fontFamily="var(--font-mono)"
-              >
-                {formatShortDate(points[idx].date)}
-              </text>
-            );
-          })}
-        </svg>
-
-        {/* Keyboard & hover interactive columns positioned cleanly outside role="img" */}
-        <div
-          className="absolute inset-y-3 flex"
-          style={{
-            left: `calc(${(padLeft / svgWidth) * 100}% + 0.5rem)`,
-            right: `calc(${(padRight / svgWidth) * 100}% + 0.5rem)`,
-            top: `${(padTop / svgHeight) * 100}%`,
-            bottom: `${(padBottom / svgHeight) * 100}%`,
-          }}
-        >
-          {points.map((point, index) => {
+            const slotX = padLeft + index * slotWidth;
             const dateLabel = formatShortDate(point.date);
             const buttonLabel =
               typeof point.uniqueVisitors === "number"
@@ -190,11 +183,17 @@ export function AnalyticsChart({ dailySeries, series }: AnalyticsChartProps) {
                 key={point.date}
                 type="button"
                 aria-label={buttonLabel}
+                style={{
+                  left: `${(slotX / svgWidth) * 100}%`,
+                  width: `${(slotWidth / svgWidth) * 100}%`,
+                  top: `${(padTop / svgHeight) * 100}%`,
+                  height: `${(plotHeight / svgHeight) * 100}%`,
+                }}
                 onMouseEnter={() => setActiveIndex(index)}
                 onFocus={() => setActiveIndex(index)}
                 onMouseLeave={() => setActiveIndex((prev) => (prev === index ? null : prev))}
                 onBlur={() => setActiveIndex((prev) => (prev === index ? null : prev))}
-                className="h-full flex-1 rounded-md bg-transparent transition-colors hover:bg-[var(--accent)]/10 focus-visible:bg-[var(--accent)]/15"
+                className="absolute rounded-md bg-transparent transition-colors hover:bg-[var(--accent)]/10 focus-visible:bg-[var(--accent)]/15"
               />
             );
           })}

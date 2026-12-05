@@ -7,13 +7,13 @@ import {
   PasswordField,
   extractAuthError,
 } from "../components/AuthShell";
-import { authClient } from "../lib/auth-client";
+import { authClient, settleSessionRefetch } from "../lib/auth-client";
 import { FaIcon } from "../lib/icons";
 
 /** Single-owner Better Auth sign-in page for the portfolio CMS dashboard. */
 export function LoginPage() {
   const navigate = useNavigate();
-  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const { data: session, isPending: sessionPending, refetch } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,10 +21,10 @@ export function LoginPage() {
   const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!sessionPending && session?.user) {
+    if (!submitting && !sessionPending && session?.user) {
       void navigate({ to: "/dashboard", replace: true });
     }
-  }, [navigate, session, sessionPending]);
+  }, [navigate, session, sessionPending, submitting]);
 
   useEffect(() => {
     if (error) {
@@ -53,6 +53,7 @@ export function LoginPage() {
         return;
       }
 
+      await settleSessionRefetch(refetch);
       await navigate({ to: "/dashboard", replace: true });
     } catch (caught) {
       setError(extractAuthError(null, caught, "Gagal masuk. Periksa koneksi lalu coba lagi."));
