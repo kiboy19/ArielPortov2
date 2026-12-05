@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+data/
+uploads/*
+!uploads/.gitkeep
+.env
+.env.local
+.superpowers/
+.worktrees/
