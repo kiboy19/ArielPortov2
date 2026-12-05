@@ -426,16 +426,23 @@ describe("apiFetch, analytics tracking, index.html & router", () => {
 
   it("renders public and dashboard routes via createAppRouter and tracks public visits only", async () => {
     window.scrollTo = vi.fn();
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith("/api/projects")) {
+        return new Response(JSON.stringify({ projects: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(null, { status: 204 });
+    });
     Object.defineProperty(navigator, "sendBeacon", {
       value: undefined,
       configurable: true,
     });
 
     const router = createAppRouter(createMemoryHistory({ initialEntries: ["/projects"] }));
-    const queryClient = new QueryClient();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
@@ -447,11 +454,9 @@ describe("apiFetch, analytics tracking, index.html & router", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Arsip Project/i);
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/analytics/track",
-      expect.objectContaining({ method: "POST" })
-    );
+    const analyticsCalls = fetchMock.mock.calls.filter(([url]) => url === "/api/analytics/track");
+    expect(analyticsCalls).toHaveLength(1);
+    expect(analyticsCalls[0]?.[1]).toEqual(expect.objectContaining({ method: "POST" }));
 
     fetchMock.mockClear();
     await router.navigate({ to: "/dashboard/cv" });

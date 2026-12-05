@@ -178,6 +178,234 @@
     border-color: var(--accent);
     color: var(--accent-text);
   }
+
+  .markdown-prose {
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.75;
+    word-break: break-word;
+  }
+
+  .markdown-prose > :first-child {
+    margin-top: 0;
+  }
+
+  .markdown-prose > :last-child {
+    margin-bottom: 0;
+  }
+
+  .markdown-prose h1,
+  .markdown-prose h2,
+  .markdown-prose h3,
+  .markdown-prose h4 {
+    margin-top: 1.75em;
+    margin-bottom: 0.65em;
+    font-weight: 700;
+    color: var(--text);
+    scroll-margin-top: 96px;
+  }
+
+  .markdown-prose h1 {
+    font-size: 1.75rem;
+  }
+
+  .markdown-prose h2 {
+    font-size: 1.4rem;
+  }
+
+  .markdown-prose h3 {
+    font-size: 1.15rem;
+  }
+
+  .markdown-prose p,
+  .markdown-prose ul,
+  .markdown-prose ol,
+  .markdown-prose blockquote,
+  .markdown-prose table {
+    margin-top: 1em;
+    margin-bottom: 1em;
+  }
+
+  .markdown-prose ul,
+  .markdown-prose ol {
+    padding-left: 1.4rem;
+  }
+
+  .markdown-prose ul {
+    list-style-type: disc;
+  }
+
+  .markdown-prose ol {
+    list-style-type: decimal;
+  }
+
+  .markdown-prose li + li {
+    margin-top: 0.35em;
+  }
+
+  .markdown-prose a {
+    color: var(--accent-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .markdown-prose a:hover {
+    opacity: 0.85;
+  }
+
+  .markdown-prose blockquote {
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    background-color: var(--surface-2);
+    padding: 0.75rem 1rem;
+    color: var(--muted);
+  }
+
+  .markdown-prose hr {
+    margin: 1.75em 0;
+    border-color: var(--border);
+  }
+
+  .markdown-prose img {
+    max-width: 100%;
+    height: auto;
+    margin: 1.25em 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .markdown-prose :not(pre) > code {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface-2);
+    padding: 0.14em 0.42em;
+    font-size: 0.86em;
+    color: var(--accent-text);
+  }
+
+  .markdown-prose pre {
+    margin: 1.25em 0;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background-color: var(--surface-2);
+    padding: 1rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  .markdown-prose pre code {
+    display: block;
+    background: transparent;
+    padding: 0;
+    color: var(--text);
+  }
+
+  .markdown-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .markdown-prose th,
+  .markdown-prose td {
+    border: 1px solid var(--border);
+    padding: 0.55rem 0.75rem;
+    text-align: left;
+  }
+
+  .markdown-prose th {
+    background-color: var(--surface-2);
+    font-weight: 600;
+  }
+
+  /* Syntax highlighting tokens (Dark default + Light override) */
+  .markdown-prose .hljs-comment,
+  .markdown-prose .hljs-quote {
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  .markdown-prose .hljs-keyword,
+  .markdown-prose .hljs-selector-tag,
+  .markdown-prose .hljs-built_in,
+  .markdown-prose .hljs-type {
+    color: #93c5fd;
+  }
+
+  .markdown-prose .hljs-string,
+  .markdown-prose .hljs-attr,
+  .markdown-prose .hljs-template-variable,
+  .markdown-prose .hljs-addition {
+    color: #6ee7b7;
+  }
+
+  .markdown-prose .hljs-number,
+  .markdown-prose .hljs-literal,
+  .markdown-prose .hljs-symbol {
+    color: #fcd34d;
+  }
+
+  .markdown-prose .hljs-title,
+  .markdown-prose .hljs-section {
+    color: #60a5fa;
+    font-weight: 600;
+  }
+
+  .markdown-prose .hljs-variable,
+  .markdown-prose .hljs-property,
+  .markdown-prose .hljs-params,
+  .markdown-prose .hljs-name,
+  .markdown-prose .hljs-tag {
+    color: #f9a8d4;
+  }
+
+  .markdown-prose .hljs-deletion {
+    color: #fca5a5;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-comment,
+  [data-theme="light"] .markdown-prose .hljs-quote {
+    color: #64748b;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-keyword,
+  [data-theme="light"] .markdown-prose .hljs-selector-tag,
+  [data-theme="light"] .markdown-prose .hljs-built_in,
+  [data-theme="light"] .markdown-prose .hljs-type {
+    color: #1d4ed8;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-string,
+  [data-theme="light"] .markdown-prose .hljs-attr,
+  [data-theme="light"] .markdown-prose .hljs-template-variable,
+  [data-theme="light"] .markdown-prose .hljs-addition {
+    color: #047857;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-number,
+  [data-theme="light"] .markdown-prose .hljs-literal,
+  [data-theme="light"] .markdown-prose .hljs-symbol {
+    color: #b45309;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-title,
+  [data-theme="light"] .markdown-prose .hljs-section {
+    color: #1e40af;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-variable,
+  [data-theme="light"] .markdown-prose .hljs-property,
+  [data-theme="light"] .markdown-prose .hljs-params,
+  [data-theme="light"] .markdown-prose .hljs-name,
+  [data-theme="light"] .markdown-prose .hljs-tag {
+    color: #be185d;
+  }
+
+  [data-theme="light"] .markdown-prose .hljs-deletion {
+    color: #b91c1c;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

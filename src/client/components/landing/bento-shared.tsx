@@ -1,5 +1,8 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { FaIcon } from "../../lib/icons";
+import { Footer } from "../Footer";
+import { Navbar } from "../Navbar";
 
 /** Checks whether a link URL uses a safe http(s), mailto, tel, or relative path scheme. */
 export function isSafeUrl(raw: string | null | undefined): raw is string {
@@ -129,5 +132,103 @@ export function CobaltMediaTile({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** Estimates reading time in minutes (~200 words/min) for article previews and headers. */
+export function estimateReadingTime(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+/** Delays rapidly changing filter/search values before hitting API endpoints. */
+export function useDebouncedValue<T>(value: T, delayMs = 250): T {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [value, delayMs]);
+
+  return debounced;
+}
+
+/** Merges new filter tags/categories while keeping previously discovered options visible. */
+export function mergeDistinctValues(existing: string[], incoming: string[]): string[] {
+  const seen = new Set(existing);
+  let changed = false;
+  const next = [...existing];
+  for (const item of incoming) {
+    const trimmed = item.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      next.push(trimmed);
+      changed = true;
+    }
+  }
+  return changed ? next : existing;
+}
+
+export function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  const selector =
+    'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return Array.from(container.querySelectorAll<HTMLElement>(selector));
+}
+
+export function PublicPageShell({
+  onOpenCv,
+  children,
+}: {
+  onOpenCv?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar onOpenCv={onOpenCv} />
+      <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-8 sm:py-12">
+        {children}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export function RouteStatusCard({
+  icon,
+  title,
+  message,
+  backTo,
+  backLabel,
+  onRetry,
+}: {
+  icon: string;
+  title: string;
+  message: string;
+  backTo?: "/" | "/projects" | "/blog";
+  backLabel?: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <section className="py-10">
+      <div className="bento-tile mx-auto max-w-xl p-8 text-center">
+        <FaIcon icon={icon} className="text-3xl text-[var(--accent-text)]" />
+        <h1 className="mt-3 font-display text-2xl font-bold text-[var(--text)]">{title}</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">{message}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {onRetry ? (
+            <button type="button" onClick={onRetry} className="tactile-btn tactile-btn-accent">
+              <FaIcon icon="fa-solid fa-rotate" />
+              <span>Coba Lagi</span>
+            </button>
+          ) : null}
+          {backTo && backLabel ? (
+            <Link to={backTo} className={onRetry ? "tactile-btn" : "tactile-btn tactile-btn-accent"}>
+              <FaIcon icon="fa-solid fa-arrow-left" />
+              <span>{backLabel}</span>
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }

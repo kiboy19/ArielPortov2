@@ -104,6 +104,31 @@ export interface BlogPostDto {
   commentCount?: number;
 }
 
+export interface BlogCommentDto {
+  id: number;
+  postId: number;
+  guestName: string;
+  content: string;
+  createdAt: string | number | Date;
+}
+
+export interface ProjectsListDto {
+  projects: ProjectDto[];
+}
+
+export interface ProjectDetailDto {
+  project: ProjectDto;
+}
+
+export interface BlogListDto {
+  posts: BlogPostDto[];
+}
+
+export interface BlogDetailDto {
+  post: BlogPostDto;
+  comments: BlogCommentDto[];
+}
+
 export interface PortfolioDataDto {
   profile: ProfileDto | null;
   featuredProjects: ProjectDto[];

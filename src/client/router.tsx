@@ -14,7 +14,11 @@ import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
 import { trackPageView, type TrackPageViewPayload } from "./lib/api";
 import { FaIcon } from "./lib/icons";
+import { BlogDetailPage } from "./routes/BlogDetailPage";
+import { BlogPage } from "./routes/BlogPage";
 import { HomePage } from "./routes/HomePage";
+import { ProjectDetailPage } from "./routes/ProjectDetailPage";
+import { ProjectsPage } from "./routes/ProjectsPage";
 
 interface CvModalContextValue {
   openCv: () => void;
@@ -80,44 +84,31 @@ function RootLayout() {
   );
 }
 
-function PublicPlaceholder({ title, description }: { title: string; description: string }) {
-  const cvContext = useContext(CvModalContext);
-
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar onOpenCv={cvContext?.openCv} />
-      <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-12">
-        <section className="bento-tile p-8 sm:p-10">
-          <h1 className="font-display text-3xl font-bold text-[var(--text)] sm:text-4xl">{title}</h1>
-          <p className="mt-3 max-w-2xl text-base text-[var(--muted)]">{description}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={cvContext?.openCv}
-              className="tactile-btn tactile-btn-accent"
-            >
-              <FaIcon icon="fa-solid fa-file-pdf" />
-              <span>Preview CV ATS</span>
-            </button>
-            <Link to="/projects" className="tactile-btn">
-              <FaIcon icon="fa-solid fa-folder-open" />
-              <span>Lihat Project</span>
-            </Link>
-            <Link to="/blog" className="tactile-btn">
-              <FaIcon icon="fa-solid fa-book-open" />
-              <span>Baca Blog</span>
-            </Link>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
 function HomeRouteView() {
   const cvContext = useContext(CvModalContext);
   return <HomePage onOpenCv={cvContext?.openCv} />;
+}
+
+function ProjectsRouteView() {
+  const cvContext = useContext(CvModalContext);
+  return <ProjectsPage onOpenCv={cvContext?.openCv} />;
+}
+
+function ProjectDetailRouteView() {
+  const { slug } = projectDetailRoute.useParams();
+  const cvContext = useContext(CvModalContext);
+  return <ProjectDetailPage slug={slug} onOpenCv={cvContext?.openCv} />;
+}
+
+function BlogRouteView() {
+  const cvContext = useContext(CvModalContext);
+  return <BlogPage onOpenCv={cvContext?.openCv} />;
+}
+
+function BlogDetailRouteView() {
+  const { slug } = blogDetailRoute.useParams();
+  const cvContext = useContext(CvModalContext);
+  return <BlogDetailPage slug={slug} onOpenCv={cvContext?.openCv} />;
 }
 
 function AuthOrDashboardPlaceholder({
@@ -198,51 +189,25 @@ const homeRoute = createRoute({
 const projectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects",
-  component: () => (
-    <PublicPlaceholder
-      title="Arsip Project"
-      description="Semua project pilihan dengan pencarian dan filter kategori."
-    />
-  ),
+  component: ProjectsRouteView,
 });
 
 const projectDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects/$slug",
-  component: function ProjectDetailPlaceholder() {
-    const { slug } = projectDetailRoute.useParams();
-    return (
-      <PublicPlaceholder
-        title={`Detail Project: ${slug}`}
-        description="Studi kasus lengkap, tech stack, galeri gambar, dan tautan demo/repositori."
-      />
-    );
-  },
+  component: ProjectDetailRouteView,
 });
 
 const blogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/blog",
-  component: () => (
-    <PublicPlaceholder
-      title="Blog & Catatan Teknis"
-      description="Artikel rekayasa frontend, arsitektur aplikasi, dan catatan pengembangan."
-    />
-  ),
+  component: BlogRouteView,
 });
 
 const blogDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/blog/$slug",
-  component: function BlogDetailPlaceholder() {
-    const { slug } = blogDetailRoute.useParams();
-    return (
-      <PublicPlaceholder
-        title={`Artikel: ${slug}`}
-        description="Konten Markdown tersanitasi dan diskusi komentar pembaca."
-      />
-    );
-  },
+  component: BlogDetailRouteView,
 });
 
 const loginRoute = createRoute({
