@@ -243,6 +243,66 @@
     margin-top: 0.35em;
   }
 
+  .markdown-prose u {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .markdown-prose s,
+  .markdown-prose del {
+    text-decoration: line-through;
+    opacity: 0.78;
+  }
+
+  .markdown-prose mark {
+    border-radius: 4px;
+    background-color: rgba(250, 204, 21, 0.28);
+    padding: 0.08em 0.3em;
+    color: inherit;
+  }
+
+  [data-theme="light"] .markdown-prose mark {
+    background-color: #fef08a;
+    color: #0f172a;
+  }
+
+  .markdown-prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li > label {
+    flex: 0 0 auto;
+    margin-top: 0.28rem;
+    user-select: none;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li > label input[type="checkbox"] {
+    height: 1rem;
+    width: 1rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li > div {
+    flex: 1 1 auto;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li > div > p {
+    margin: 0;
+  }
+
+  .markdown-prose ul[data-type="taskList"] li[data-checked="true"] > div {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
   .markdown-prose a {
     color: var(--accent-text);
     font-weight: 500;
@@ -302,6 +362,12 @@
     color: var(--text);
   }
 
+  .markdown-table-wrap {
+    margin: 1.25em 0;
+    overflow-x: auto;
+    border-radius: 12px;
+  }
+
   .markdown-prose table {
     width: 100%;
     border-collapse: collapse;
@@ -313,11 +379,50 @@
     border: 1px solid var(--border);
     padding: 0.55rem 0.75rem;
     text-align: left;
+    vertical-align: top;
+  }
+
+  .markdown-prose th > p,
+  .markdown-prose td > p {
+    margin: 0;
   }
 
   .markdown-prose th {
     background-color: var(--surface-2);
     font-weight: 600;
+  }
+
+  /* TipTap WYSIWYG Editor surface sharing .markdown-prose */
+  .tiptap-editor .ProseMirror {
+    min-height: 240px;
+    padding: 1rem 1.15rem;
+    outline: none;
+  }
+
+  .tiptap-editor .ProseMirror > :first-child {
+    margin-top: 0;
+  }
+
+  .tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--muted);
+    opacity: 0.72;
+  }
+
+  .tiptap-editor .ProseMirror .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--spot);
+    pointer-events: none;
+  }
+
+  .tiptap-editor .ProseMirror td,
+  .tiptap-editor .ProseMirror th {
+    position: relative;
   }
 
   /* Syntax highlighting tokens (Dark default + Light override) */

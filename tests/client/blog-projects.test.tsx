@@ -214,6 +214,84 @@ describe("MarkdownView (Sanitized Markdown + Highlight)", () => {
     expect(container.querySelector('a[href^="javascript:"]')).not.toBeInTheDocument();
     expect((window as unknown as { __xssExecuted?: boolean }).__xssExecuted).toBeUndefined();
   });
+
+  it("renders all TipTap rich HTML styles visibly on public views (headings, color, highlight, align, underline, strike, table, task list, blockquote, image, code)", () => {
+    const richHtml = [
+      "<h1>Judul Utama</h1>",
+      '<h2 style="text-align: center">Subjudul Tengah</h2>',
+      '<p style="text-align: right">Paragraf <strong>tebal</strong>, <em>miring</em>, <u>garis bawah</u>, <s>coret</s>, <code>inline</code>.</p>',
+      '<p><span style="color: #3b82f6">Biru Cobalt</span> dan <mark data-color="#fef08a" style="background-color: #fef08a; color: inherit">Stabilo Kuning</mark></p>',
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Checklist selesai</p></div></li></ul>',
+      "<blockquote><p>Kutipan desain penting</p></blockquote>",
+      "<hr>",
+      "<table><tbody><tr><th><p>Kolom</p></th><th><p>Nilai</p></th></tr><tr><td><p>Editor</p></td><td><p>TipTap</p></td></tr></tbody></table>",
+      '<img src="/uploads/seed/proj-inidoc.webp" alt="Preview Inidoc">',
+      '<p><a href="https://ariel.web.id">Portal Ariel</a></p>',
+      '<pre><code class="language-ts">const ready: boolean = true;</code></pre>',
+    ].join("");
+
+    const { container } = render(<MarkdownView content={richHtml} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Judul Utama" })).toBeInTheDocument();
+    const h2 = screen.getByRole("heading", { level: 2, name: "Subjudul Tengah" });
+    expect(h2).toHaveStyle({ textAlign: "center" });
+
+    const alignedP = container.querySelector("p[style*='text-align']");
+    expect(alignedP).toHaveStyle({ textAlign: "right" });
+    expect(container.querySelector("strong")).toHaveTextContent("tebal");
+    expect(container.querySelector("em")).toHaveTextContent("miring");
+    expect(container.querySelector("u")).toHaveTextContent("garis bawah");
+    expect(container.querySelector("s")).toHaveTextContent("coret");
+
+    const coloredSpan = screen.getByText("Biru Cobalt");
+    expect(coloredSpan).toHaveStyle({ color: "#3b82f6" });
+
+    const highlightMark = screen.getByText("Stabilo Kuning");
+    expect(highlightMark.tagName).toBe("MARK");
+    expect(highlightMark).toHaveStyle({ backgroundColor: "#fef08a" });
+
+    const taskList = container.querySelector('ul[data-type="taskList"]');
+    expect(taskList).toBeInTheDocument();
+    const taskCheckbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+    expect(taskCheckbox).toBeInTheDocument();
+    expect(taskCheckbox?.checked).toBe(true);
+    expect(taskCheckbox?.disabled).toBe(true);
+    expect(screen.getByText("Checklist selesai")).toBeInTheDocument();
+
+    expect(container.querySelector("blockquote")).toHaveTextContent("Kutipan desain penting");
+    expect(container.querySelector("hr")).toBeInTheDocument();
+    expect(container.querySelector(".markdown-table-wrap table")).toBeInTheDocument();
+    expect(screen.getByText("TipTap")).toBeInTheDocument();
+
+    const img = screen.getByAltText("Preview Inidoc");
+    expect(img).toHaveAttribute("src", "/uploads/seed/proj-inidoc.webp");
+
+    const link = screen.getByRole("link", { name: "Portal Ariel" });
+    expect(link).toHaveAttribute("href", "https://ariel.web.id");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+    const codeEl = container.querySelector("pre code");
+    expect(codeEl?.className).toContain("hljs");
+    expect(codeEl?.className).toContain("language-ts");
+  });
+
+  it("strips unsafe CSS properties, non-checkbox inputs, and javascript: image URLs while preserving safe colors", () => {
+    const hostileRichHtml =
+      '<p style="color: #3b82f6; position: fixed; background-image: url(javascript:alert(1)); z-index: 9999">Aman terkendali</p>' +
+      '<input type="text" value="phishing" />' +
+      '<img src="javascript:alert(1)" alt="bad-img" />';
+
+    const { container } = render(<MarkdownView content={hostileRichHtml} />);
+
+    const p = screen.getByText("Aman terkendali");
+    expect(p).toHaveStyle({ color: "#3b82f6" });
+    expect(p.getAttribute("style")).not.toContain("position");
+    expect(p.getAttribute("style")).not.toContain("background-image");
+    expect(p.getAttribute("style")).not.toContain("z-index");
+    expect(container.querySelector('input[type="text"]')).not.toBeInTheDocument();
+    expect(screen.queryByAltText("bad-img")).not.toBeInTheDocument();
+  });
 });
 
 describe("ProjectsPage & ProjectDetailPage", () => {

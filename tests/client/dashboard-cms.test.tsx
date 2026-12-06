@@ -10,6 +10,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageUploadField } from "../../src/client/components/dashboard/ImageUploadField";
+import { RichTextEditor } from "../../src/client/components/dashboard/RichTextEditor";
 import type {
   AdminCommentDto,
   BlogPostDto,
@@ -358,6 +359,50 @@ describe("ImageUploadField", () => {
   });
 });
 
+describe("RichTextEditor (TipTap WYSIWYG + Public Parity Preview)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("renders rich formatting toolbar, loads legacy Markdown cleanly, inserts styled elements, and previews identically via MarkdownView", async () => {
+    let htmlValue = "## Pendahuluan\n\nParagraf **awal** dalam Markdown.";
+    const onChange = vi.fn((next: string) => {
+      htmlValue = next;
+    });
+
+    const { rerender } = render(
+      <RichTextEditor label="Konten Artikel" value={htmlValue} onChange={onChange} />
+    );
+
+    const toolbar = screen.getByRole("toolbar", { name: /toolbar gaya konten artikel/i });
+    expect(within(toolbar).getByRole("button", { name: "Tebal (Bold)" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Miring (Italic)" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Garis Bawah (Underline)" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Warna Teks & Stabilo" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Rata Tengah" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Checklist (Task List)" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Sisipkan Tabel (3×3)" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Sisipkan Gambar" })).toBeInTheDocument();
+
+    const textbox = screen.getByRole("textbox", { name: /konten artikel/i });
+    expect(textbox).toHaveTextContent("Pendahuluan");
+
+    // Insert a 3x3 table via toolbar -> emits HTML containing <table>
+    fireEvent.click(within(toolbar).getByRole("button", { name: "Sisipkan Tabel (3×3)" }));
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalled();
+      expect(htmlValue).toContain("<table");
+    });
+
+    // Switch to Pratinjau Publik and verify rendered public DOM includes heading + table
+    rerender(<RichTextEditor label="Konten Artikel" value={htmlValue} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /pratinjau publik/i }));
+    expect(screen.getByRole("heading", { level: 2, name: "Pendahuluan" })).toBeInTheDocument();
+    expect(document.querySelector(".markdown-table-wrap table")).toBeInTheDocument();
+  });
+});
+
 describe("Admin CMS Modules", () => {
   beforeEach(() => {
     window.scrollTo = vi.fn();
@@ -476,12 +521,12 @@ describe("Admin CMS Modules", () => {
     fireEvent.change(screen.getByLabelText(/tech stack/i), {
       target: { value: "React 19, TypeScript, Hono" },
     });
-    fireEvent.change(screen.getByLabelText(/studi kasus markdown/i), {
-      target: { value: "## Studi Kasus\n\nSistem dokumen real-time." },
-    });
 
-    fireEvent.click(screen.getByRole("button", { name: /pratinjau markdown/i }));
-    expect(screen.getByRole("heading", { level: 2, name: "Studi Kasus" })).toBeInTheDocument();
+    // Use rich text editor toolbar to insert a table and verify public preview
+    expect(screen.getByRole("textbox", { name: /studi kasus project/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sisipkan Tabel (3×3)" }));
+    fireEvent.click(screen.getByRole("button", { name: /pratinjau publik/i }));
+    expect(document.querySelector(".markdown-table-wrap table")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /simpan project/i }));
 
@@ -490,12 +535,14 @@ describe("Admin CMS Modules", () => {
         ([u, init]) => getRequestUrl(u).endsWith("/api/admin/projects") && init?.method === "POST"
       );
       expect(postCall).toBeDefined();
-      expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      const parsed = JSON.parse(String(postCall?.[1]?.body)) as Record<string, unknown>;
+      expect(parsed).toMatchObject({
         title: "Inidoc Portal",
         category: "SaaS Platform",
         year: "2026",
         stack: ["React 19", "TypeScript", "Hono"],
       });
+      expect(String(parsed.contentMd)).toContain("<table");
     });
 
     expect(await screen.findByText("Inidoc Portal")).toBeInTheDocument();
@@ -570,17 +617,23 @@ describe("Admin CMS Modules", () => {
       target: { value: "published" },
     });
 
-    const mdInput = screen.getByLabelText(/konten markdown/i);
-    fireEvent.change(mdInput, {
-      target: { value: "## Pratinjau Langsung\n\nKonten terender **real-time**." },
-    });
+    expect(screen.getByRole("textbox", { name: /konten artikel/i })).toBeInTheDocument();
 
-    // Live MarkdownView preview updates immediately without extra toggle
-    const previewRegion = screen.getByLabelText(/pratinjau langsung markdown/i);
-    expect(
-      within(previewRegion).getByRole("heading", { level: 2, name: "Pratinjau Langsung" })
-    ).toBeInTheDocument();
-    expect(within(previewRegion).getByText("real-time")).toBeInTheDocument();
+    // Insert inline image via rich text toolbar URL popover & verify in Pratinjau Publik
+    fireEvent.click(screen.getByRole("button", { name: "Sisipkan Gambar" }));
+    fireEvent.change(screen.getByLabelText(/teks alt gambar/i), {
+      target: { value: "Diagram Bento OS" },
+    });
+    fireEvent.change(screen.getByLabelText(/url gambar/i), {
+      target: { value: "/uploads/seed/blog-gsap.webp" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /sisipkan url/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /pratinjau publik/i }));
+    expect(screen.getByAltText("Diagram Bento OS")).toHaveAttribute(
+      "src",
+      "/uploads/seed/blog-gsap.webp"
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /simpan artikel/i }));
 
@@ -589,12 +642,14 @@ describe("Admin CMS Modules", () => {
         ([u, init]) => getRequestUrl(u).endsWith("/api/admin/blog") && init?.method === "POST"
       );
       expect(postCall).toBeDefined();
-      expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      const parsed = JSON.parse(String(postCall?.[1]?.body)) as Record<string, unknown>;
+      expect(parsed).toMatchObject({
         title: "Panduan Tactile Bento OS",
         excerpt: "Membangun UI adaptif dark dan light.",
         tags: ["UI", "Design System"],
         status: "published",
       });
+      expect(String(parsed.contentMd)).toContain("/uploads/seed/blog-gsap.webp");
     });
 
     expect(await screen.findByText("Panduan Tactile Bento OS")).toBeInTheDocument();
@@ -1040,7 +1095,7 @@ describe("Admin CMS Modules", () => {
     fireEvent.change(screen.getByLabelText(/ringkasan \(excerpt\)/i), {
       target: { value: "Excerpt." },
     });
-    fireEvent.change(screen.getByLabelText(/konten markdown/i), { target: { value: "Isi." } });
+    fireEvent.click(screen.getByRole("button", { name: "Garis Pemisah" }));
     fireEvent.change(screen.getByLabelText(/slug url/i), { target: { value: "Bad_Slug" } });
     fireEvent.click(screen.getByRole("button", { name: /simpan artikel/i }));
 

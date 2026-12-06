@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MarkdownView } from "../../components/MarkdownView";
+import { RichTextEditor } from "../../components/dashboard/RichTextEditor";
 import { ImageUploadField } from "../../components/dashboard/ImageUploadField";
 import {
   AdminBanner,
@@ -121,7 +121,6 @@ export function ProjectsAdminPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<ProjectFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<ProjectErrors>({});
-  const [previewMd, setPreviewMd] = useState(false);
   const [feedback, setFeedback] = useState<{ variant: "success" | "error"; message: string } | null>(
     null
   );
@@ -205,7 +204,6 @@ export function ProjectsAdminPage() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setErrors({});
-    setPreviewMd(false);
     setPanelOpen(true);
     setFeedback(null);
   }
@@ -214,7 +212,6 @@ export function ProjectsAdminPage() {
     setEditingId(project.id);
     setForm(projectToForm(project));
     setErrors({});
-    setPreviewMd(false);
     setPanelOpen(true);
     setFeedback(null);
   }
@@ -236,7 +233,7 @@ export function ProjectsAdminPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Kelola Project"
-        description="Tambah, edit studi kasus Markdown, unggah gambar galeri, dan kurasi tampilan CV ATS."
+        description="Tambah, edit studi kasus dengan rich text editor, unggah gambar galeri, dan kurasi tampilan CV ATS."
         action={
           <button type="button" onClick={openCreate} className="tactile-btn tactile-btn-accent">
             <FaIcon icon="fa-solid fa-plus" />
@@ -380,37 +377,13 @@ export function ProjectsAdminPage() {
             <FieldError id="proj-summary-err" message={errors.summary} />
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="proj-md" className="text-sm font-medium text-[var(--text)]">
-                Studi Kasus Markdown
-              </label>
-              <button
-                type="button"
-                aria-pressed={previewMd}
-                onClick={() => setPreviewMd((prev) => !prev)}
-                className="tactile-btn text-xs"
-              >
-                <FaIcon icon={previewMd ? "fa-solid fa-pen-to-square" : "fa-solid fa-eye"} />
-                <span>{previewMd ? "Edit Markdown" : "Pratinjau Markdown"}</span>
-              </button>
-            </div>
-
-            {previewMd ? (
-              <div className="min-h-[160px] rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
-                <MarkdownView content={form.contentMd || "_Belum ada konten Markdown._"} />
-              </div>
-            ) : (
-              <textarea
-                id="proj-md"
-                rows={6}
-                value={form.contentMd}
-                onChange={(e) => setForm((prev) => ({ ...prev, contentMd: e.target.value }))}
-                placeholder="## Tantangan & Solusi..."
-                className={`${DASHBOARD_TEXTAREA_CLASS} font-mono text-xs`}
-              />
-            )}
-          </div>
+          <RichTextEditor
+            id="proj-md"
+            label="Studi Kasus Project"
+            value={form.contentMd}
+            onChange={(html) => setForm((prev) => ({ ...prev, contentMd: html }))}
+            placeholder="Tulis latar belakang, tantangan, arsitektur, dan hasil project..."
+          />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>

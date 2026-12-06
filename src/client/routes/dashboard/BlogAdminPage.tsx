@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MarkdownView } from "../../components/MarkdownView";
+import { RichTextEditor } from "../../components/dashboard/RichTextEditor";
 import { ImageUploadField } from "../../components/dashboard/ImageUploadField";
 import {
   AdminBanner,
@@ -22,7 +22,6 @@ import { apiFetch, type BlogPostDto } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
 
 type StatusFilter = "" | "published" | "draft";
-type EditorMode = "split" | "editor" | "preview";
 
 interface BlogFormValues {
   title: string;
@@ -64,7 +63,7 @@ function validateBlog(values: BlogFormValues): BlogErrors {
   const slugErr = validateOptionalSlug(values.slug);
   if (slugErr) errors.slug = slugErr;
   if (!values.excerpt.trim()) errors.excerpt = "Ringkasan artikel wajib diisi.";
-  if (!values.contentMd.trim()) errors.contentMd = "Konten Markdown wajib diisi.";
+  if (!values.contentMd.trim()) errors.contentMd = "Konten artikel wajib diisi.";
   return errors;
 }
 
@@ -77,7 +76,6 @@ export function BlogAdminPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<BlogFormValues>(EMPTY_BLOG_FORM);
   const [errors, setErrors] = useState<BlogErrors>({});
-  const [editorMode, setEditorMode] = useState<EditorMode>("split");
   const [feedback, setFeedback] = useState<{ variant: "success" | "error"; message: string } | null>(
     null
   );
@@ -153,7 +151,6 @@ export function BlogAdminPage() {
     setEditingId(null);
     setForm(EMPTY_BLOG_FORM);
     setErrors({});
-    setEditorMode("split");
     setPanelOpen(true);
     setFeedback(null);
   }
@@ -162,7 +159,6 @@ export function BlogAdminPage() {
     setEditingId(post.id);
     setForm(postToForm(post));
     setErrors({});
-    setEditorMode("split");
     setPanelOpen(true);
     setFeedback(null);
   }
@@ -184,7 +180,7 @@ export function BlogAdminPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Kelola Blog"
-        description="Tulis artikel Markdown dengan pratinjau langsung, kelola tag, dan atur status publikasi."
+        description="Tulis artikel dengan rich text editor dan pratinjau publik, kelola tag, dan atur status publikasi."
         action={
           <button type="button" onClick={openCreate} className="tactile-btn tactile-btn-accent">
             <FaIcon icon="fa-solid fa-plus" />
@@ -311,76 +307,20 @@ export function BlogAdminPage() {
             onChange={(url) => setForm((prev) => ({ ...prev, coverImageUrl: url }))}
           />
 
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="blog-content-md" className="text-sm font-medium text-[var(--text)]">
-                Konten Markdown
-              </label>
-              <div
-                role="group"
-                aria-label="Mode tampilan editor Markdown"
-                className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1"
-              >
-                {(
-                  [
-                    { key: "split", label: "Split" },
-                    { key: "editor", label: "Editor" },
-                    { key: "preview", label: "Preview" },
-                  ] as const
-                ).map((mode) => (
-                  <button
-                    key={mode.key}
-                    type="button"
-                    aria-pressed={editorMode === mode.key}
-                    onClick={() => setEditorMode(mode.key)}
-                    className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                      editorMode === mode.key
-                        ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                        : "text-[var(--muted)] hover:text-[var(--text)]"
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div
-              className={`grid gap-4 ${
-                editorMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
-              }`}
-            >
-              {editorMode !== "preview" ? (
-                <div>
-                  <textarea
-                    id="blog-content-md"
-                    rows={12}
-                    value={form.contentMd}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, contentMd: e.target.value }));
-                      setErrors((prev) => ({ ...prev, contentMd: undefined }));
-                    }}
-                    aria-invalid={Boolean(errors.contentMd)}
-                    aria-describedby={errors.contentMd ? "blog-md-err" : undefined}
-                    placeholder="## Subjudul Artikel&#10;&#10;Tulis isi artikel dalam Markdown..."
-                    className={`${DASHBOARD_TEXTAREA_CLASS} min-h-[280px] font-mono text-xs leading-relaxed`}
-                  />
-                  <FieldError id="blog-md-err" message={errors.contentMd} />
-                </div>
-              ) : null}
-
-              {editorMode !== "editor" ? (
-                <section
-                  aria-label="Pratinjau langsung Markdown"
-                  className="min-h-[280px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 sm:p-5"
-                >
-                  <p className="mb-3 border-b border-[var(--border)] pb-2 text-xs font-semibold text-[var(--muted)]">
-                    Pratinjau Langsung
-                  </p>
-                  <MarkdownView content={form.contentMd || "_Pratinjau Markdown akan tampil di sini._"} />
-                </section>
-              ) : null}
-            </div>
+          <div>
+            <RichTextEditor
+              id="blog-content-md"
+              label="Konten Artikel"
+              value={form.contentMd}
+              onChange={(html) => {
+                setForm((prev) => ({ ...prev, contentMd: html }));
+                setErrors((prev) => ({ ...prev, contentMd: undefined }));
+              }}
+              error={errors.contentMd}
+              errorId="blog-md-err"
+              placeholder="Tulis isi artikel lengkap dengan heading, warna, tabel, kode, atau gambar..."
+            />
+            <FieldError id="blog-md-err" message={errors.contentMd} />
           </div>
 
           <div className="flex flex-wrap justify-end gap-2">
