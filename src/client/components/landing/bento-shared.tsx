@@ -1,5 +1,7 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { apiFetch, type PortfolioDataDto } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
 import { Footer } from "../Footer";
 import { Navbar } from "../Navbar";
@@ -182,13 +184,30 @@ export function PublicPageShell({
   onOpenCv?: () => void;
   children: ReactNode;
 }) {
+  const { data } = useQuery({
+    queryKey: ["portfolio"],
+    queryFn: async () => (await apiFetch<PortfolioDataDto | undefined>("/api/portfolio")) ?? null,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const profile = data?.profile ?? null;
+
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar onOpenCv={onOpenCv} />
+      <Navbar
+        shortName={profile?.shortName}
+        portraitUrl={profile?.portraitUrl}
+        onOpenCv={onOpenCv}
+      />
       <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-8 sm:py-12">
         {children}
       </main>
-      <Footer />
+      <Footer
+        fullName={profile?.fullName}
+        headline={profile?.headline}
+        socials={data?.socials}
+      />
     </div>
   );
 }

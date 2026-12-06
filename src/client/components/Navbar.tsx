@@ -25,6 +25,11 @@ function getInitials(name: string): string {
 export function Navbar({ shortName = "Ariel Septiadi", portraitUrl, onOpenCv }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [portraitFailed, setPortraitFailed] = useState(false);
+
+  useEffect(() => {
+    setPortraitFailed(false);
+  }, [portraitUrl]);
   const location = useRouterState({
     select: (state) => ({
       pathname: state.location.pathname,
@@ -61,10 +66,11 @@ export function Navbar({ shortName = "Ariel Septiadi", portraitUrl, onOpenCv }: 
           to="/"
           className="flex min-h-[44px] items-center gap-2.5 font-display text-base font-bold text-[var(--text)]"
         >
-          {portraitUrl ? (
+          {portraitUrl && !portraitFailed ? (
             <img
               src={portraitUrl}
               alt={shortName}
+              onError={() => setPortraitFailed(true)}
               className="h-8 w-8 rounded-full border border-[var(--border)] object-cover object-top"
             />
           ) : (

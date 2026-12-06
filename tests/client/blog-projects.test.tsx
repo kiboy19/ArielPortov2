@@ -533,4 +533,50 @@ describe("BlogPage & BlogDetailPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: /blog & catatan teknis/i })).toBeInTheDocument();
     expect(await screen.findByText("Merancang Parallax 60fps di React")).toBeInTheDocument();
   });
+
+  it("PublicPageShell renders profile portrait avatar in Navbar on Projects and Blog pages", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === "/api/portfolio") {
+        return jsonResponse({
+          profile: {
+            id: 1,
+            fullName: "Muhamad Ariel Septiadi",
+            shortName: "Ariel Septiadi",
+            headline: "Front-End Developer & UI/UX Designer",
+            availabilityText: "Open",
+            location: "Bandung",
+            campus: "Unpas",
+            email: "ariel@example.com",
+            phone: "",
+            websiteUrl: "https://ariel.web.id",
+            introText: "Intro",
+            portraitUrl: "/uploads/seed/portrait-ariel.webp",
+            updatedAt: "2026-01-01T00:00:00Z",
+          },
+          featuredProjects: [],
+          skills: [],
+          experiences: [],
+          certificates: [],
+          socials: [
+            { id: 1, platform: "GitHub", url: "https://github.com/kiboy19", faIcon: "fa-brands fa-github", isActive: true, sortOrder: 1, createdAt: "" },
+          ],
+          latestPosts: [],
+        });
+      }
+      if (url.startsWith("/api/projects")) return jsonResponse({ projects: SAMPLE_PROJECTS });
+      if (url.startsWith("/api/blog")) return jsonResponse({ posts: SAMPLE_POSTS });
+      return new Response(null, { status: 204 });
+    });
+
+    const projectsView = renderWithRouter(<ProjectsPage />, "/projects");
+    const headerAvatar = await screen.findByAltText("Ariel Septiadi");
+    expect(headerAvatar).toHaveAttribute("src", "/uploads/seed/portrait-ariel.webp");
+    expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/kiboy19");
+    projectsView.unmount();
+
+    renderWithRouter(<BlogPage />, "/blog");
+    const blogHeaderAvatar = await screen.findByAltText("Ariel Septiadi");
+    expect(blogHeaderAvatar).toHaveAttribute("src", "/uploads/seed/portrait-ariel.webp");
+  });
 });
