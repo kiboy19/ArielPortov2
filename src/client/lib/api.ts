@@ -15,6 +15,7 @@ export interface ProfileDto {
   websiteUrl: string;
   introText: string;
   portraitUrl: string;
+  faviconUrl?: string;
   updatedAt: string | number | Date;
 }
 

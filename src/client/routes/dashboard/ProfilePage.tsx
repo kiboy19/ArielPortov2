@@ -16,6 +16,7 @@ import {
 import { isSafeMediaUrl, isSafeUrl } from "../../components/landing/bento-shared";
 import { apiFetch, type ProfileDto } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
+import { applyFavicon } from "../../lib/seo";
 
 interface ProfileFormValues {
   fullName: string;
@@ -29,6 +30,7 @@ interface ProfileFormValues {
   websiteUrl: string;
   introText: string;
   portraitUrl: string;
+  faviconUrl: string;
 }
 
 type ProfileErrors = Partial<Record<keyof ProfileFormValues, string>>;
@@ -45,6 +47,7 @@ const EMPTY_PROFILE_FORM: ProfileFormValues = {
   websiteUrl: "",
   introText: "",
   portraitUrl: "",
+  faviconUrl: "",
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,6 +66,7 @@ function toFormValues(profile: ProfileDto | null): ProfileFormValues {
     websiteUrl: profile.websiteUrl ?? "",
     introText: profile.introText ?? "",
     portraitUrl: profile.portraitUrl ?? "",
+    faviconUrl: profile.faviconUrl ?? "",
   };
 }
 
@@ -84,6 +88,9 @@ function validateProfile(values: ProfileFormValues): ProfileErrors {
   }
   if (values.portraitUrl.trim() && !isSafeMediaUrl(values.portraitUrl.trim())) {
     errors.portraitUrl = "URL foto harus diawali http(s):// atau /.";
+  }
+  if (values.faviconUrl.trim() && !isSafeMediaUrl(values.faviconUrl.trim())) {
+    errors.faviconUrl = "URL favicon harus diawali http(s):// atau /.";
   }
   if (!values.introText.trim()) errors.introText = "Teks pengenalan wajib diisi.";
   return errors;
@@ -108,6 +115,7 @@ export function ProfilePage() {
   useEffect(() => {
     if (profileQuery.data) {
       setForm(toFormValues(profileQuery.data.profile));
+      applyFavicon(profileQuery.data.profile?.faviconUrl);
     }
   }, [profileQuery.data]);
 
@@ -127,11 +135,13 @@ export function ProfilePage() {
           websiteUrl: values.websiteUrl.trim(),
           introText: values.introText.trim(),
           portraitUrl: values.portraitUrl.trim(),
+          faviconUrl: values.faviconUrl.trim(),
         }),
       }),
     onSuccess: async (res) => {
       setForm(toFormValues(res.profile));
       setErrors({});
+      applyFavicon(res.profile.faviconUrl, true);
       setFeedback({ variant: "success", message: "Profil berhasil disimpan." });
       await invalidateCmsCaches(queryClient, [["admin", "profile"]]);
     },
@@ -353,6 +363,32 @@ export function ProfilePage() {
             value={form.portraitUrl}
             onChange={(url) => updateField("portraitUrl", url)}
           />
+
+          <div className="space-y-3">
+            <ImageUploadField
+              id="profile-favicon"
+              label="Favicon Website"
+              value={form.faviconUrl}
+              onChange={(url) => updateField("faviconUrl", url)}
+              allowIco
+              hint="Format PNG, WebP, JPEG, atau ICO (rasio 1:1, mis. 64×64 atau 192×192 px). Kosongkan untuk memakai ikon default."
+            />
+            <FieldError id="profile-favicon-err" message={errors.faviconUrl} />
+
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 px-3.5 py-2.5 text-xs text-[var(--muted)]">
+              <span className="font-semibold text-[var(--text)]">Pratinjau Tab Browser:</span>
+              <div className="inline-flex max-w-xs items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 shadow-sm">
+                <img
+                  src={isSafeMediaUrl(form.faviconUrl) ? form.faviconUrl : "/favicon.ico"}
+                  alt="Pratinjau Favicon"
+                  className="h-4 w-4 shrink-0 rounded-sm object-contain"
+                />
+                <span className="truncate font-medium text-[var(--text)]">
+                  {form.shortName || "Ariel Septiadi"} — {form.headline || "Portfolio"}
+                </span>
+              </div>
+            </div>
+          </div>
 
           <div className="flex justify-end">
             <button

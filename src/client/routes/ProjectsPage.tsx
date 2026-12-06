@@ -12,6 +12,7 @@ import {
 } from "../components/landing/bento-shared";
 import { apiFetch, type ProjectsListDto } from "../lib/api";
 import { FaIcon } from "../lib/icons";
+import { usePageSeo } from "../lib/seo";
 
 export interface ProjectsPageProps {
   onOpenCv?: () => void;
@@ -36,6 +37,20 @@ function ProjectsSkeleton() {
 
 /** Public Projects Archive (/projects) with category pills and debounced search. */
 export function ProjectsPage({ onOpenCv }: ProjectsPageProps) {
+  usePageSeo({
+    title: "Arsip Project — Ariel Septiadi",
+    description:
+      "Kumpulan aplikasi web, platform analitik, dan eksplorasi antarmuka yang dibangun dari nol hingga produksi.",
+    canonicalPath: "/projects",
+    ogType: "website",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Arsip Project — Ariel Septiadi",
+      inLanguage: "id-ID",
+    },
+  });
+
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [knownCategories, setKnownCategories] = useState<string[]>([]);

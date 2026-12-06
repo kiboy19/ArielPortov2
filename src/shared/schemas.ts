@@ -89,6 +89,7 @@ export const profileUpdateSchema = z.object({
   websiteUrl: optionalSafeUrl,
   introText: z.string().trim().min(1).max(2000),
   portraitUrl: optionalSafeUrl,
+  faviconUrl: optionalSafeUrl,
 });
 
 export const blogPostInputSchema = z.object({

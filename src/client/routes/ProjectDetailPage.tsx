@@ -13,6 +13,7 @@ import {
 } from "../components/landing/bento-shared";
 import { ApiError, apiFetch, type ProjectDetailDto } from "../lib/api";
 import { FaIcon } from "../lib/icons";
+import { usePageSeo } from "../lib/seo";
 
 export interface ProjectDetailPageProps {
   slug: string;
@@ -52,6 +53,32 @@ export function ProjectDetailPage({ slug, onOpenCv }: ProjectDetailPageProps) {
   );
 
   const isNotFound = error instanceof ApiError && error.status === 404;
+
+  usePageSeo({
+    title: isNotFound
+      ? "Project Tidak Ditemukan — Ariel Septiadi"
+      : project
+        ? `${project.title} — Project | Ariel Septiadi`
+        : "Detail Project — Ariel Septiadi",
+    description: isNotFound
+      ? "Project yang Anda cari tidak tersedia atau telah dihapus."
+      : project?.summary || "Studi kasus dan dokumentasi teknis proyek pilihan.",
+    canonicalPath: `/projects/${slug}`,
+    robots: isNotFound ? "noindex, nofollow" : "index, follow",
+    ogType: project ? "article" : "website",
+    ogImage: project?.coverImageUrl,
+    jsonLd: project
+      ? {
+          "@context": "https://schema.org",
+          "@type": "CreativeWork",
+          name: project.title,
+          description: project.summary,
+          dateCreated: project.year,
+          ...(project.stack.length > 0 ? { keywords: project.stack.join(", ") } : {}),
+        }
+      : null,
+  });
+
   const activeGallerySrc =
     lightboxIndex !== null && galleryItems[lightboxIndex] ? galleryItems[lightboxIndex] : null;
   const isLightboxOpen = activeGallerySrc !== null;

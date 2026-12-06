@@ -14,6 +14,7 @@ import {
 } from "../components/landing/bento-shared";
 import { apiFetch, type BlogListDto } from "../lib/api";
 import { FaIcon } from "../lib/icons";
+import { usePageSeo } from "../lib/seo";
 
 export interface BlogPageProps {
   onOpenCv?: () => void;
@@ -35,6 +36,20 @@ function BlogSkeleton() {
 
 /** Public Blog Index (/blog) with debounced query search, tag filtering, and empty search recovery. */
 export function BlogPage({ onOpenCv }: BlogPageProps) {
+  usePageSeo({
+    title: "Blog & Catatan Teknis — Ariel Septiadi",
+    description:
+      "Pembahasan mendalam mengenai arsitektur frontend, animasi performa tinggi, autentikasi aman, dan praktik pengembangan web.",
+    canonicalPath: "/blog",
+    ogType: "website",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      name: "Blog & Catatan Teknis — Ariel Septiadi",
+      inLanguage: "id-ID",
+    },
+  });
+
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
   const [knownTags, setKnownTags] = useState<string[]>([]);

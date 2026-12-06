@@ -1,4 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  createContext,
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import {
   Link,
   Outlet,
@@ -12,28 +23,118 @@ import {
 import { AtsCvModal } from "./components/AtsCvModal";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
-import { DashboardLayout } from "./components/dashboard/DashboardLayout";
 import { trackPageView, type TrackPageViewPayload } from "./lib/api";
 import { FaIcon } from "./lib/icons";
+import { usePageSeo } from "./lib/seo";
 import { BlogDetailPage } from "./routes/BlogDetailPage";
 import { BlogPage } from "./routes/BlogPage";
-import { ForgotPasswordPage } from "./routes/ForgotPasswordPage";
 import { HomePage } from "./routes/HomePage";
-import { LoginPage } from "./routes/LoginPage";
 import { ProjectDetailPage } from "./routes/ProjectDetailPage";
 import { ProjectsPage } from "./routes/ProjectsPage";
-import { ResetPasswordPage } from "./routes/ResetPasswordPage";
-import { AnalyticsOverviewPage } from "./routes/dashboard/AnalyticsOverviewPage";
-import { BlogAdminPage } from "./routes/dashboard/BlogAdminPage";
-import { CertificatesAdminPage } from "./routes/dashboard/CertificatesAdminPage";
-import { CommentsAdminPage } from "./routes/dashboard/CommentsAdminPage";
-import { CvAdminPage } from "./routes/dashboard/CvAdminPage";
-import { ExperienceAdminPage } from "./routes/dashboard/ExperienceAdminPage";
-import { MessagesAdminPage } from "./routes/dashboard/MessagesAdminPage";
-import { ProfilePage } from "./routes/dashboard/ProfilePage";
-import { ProjectsAdminPage } from "./routes/dashboard/ProjectsAdminPage";
-import { SkillsAdminPage } from "./routes/dashboard/SkillsAdminPage";
-import { SocialsAdminPage } from "./routes/dashboard/SocialsAdminPage";
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-label="Memuat halaman"
+      className="flex min-h-[40vh] items-center justify-center p-8 text-sm text-[var(--muted)]"
+    >
+      <FaIcon icon="fa-solid fa-spinner" spin className="mr-2 text-[var(--accent-text)]" />
+      <span>Memuat modul...</span>
+    </div>
+  );
+}
+
+function lazyNamed<T extends Record<string, unknown>, K extends keyof T>(
+  loader: () => Promise<T>,
+  exportName: K
+) {
+  const LazyComp = lazy(async () => ({
+    default: (await loader())[exportName] as ComponentType,
+  }));
+  return function LazyRouteWrapper() {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <LazyComp />
+      </Suspense>
+    );
+  };
+}
+
+const LazyDashboardLayout = lazy(async () => ({
+  default: (await import("./components/dashboard/DashboardLayout")).DashboardLayout,
+}));
+
+const LoginPage = lazyNamed(() => import("./routes/LoginPage"), "LoginPage");
+const ForgotPasswordPage = lazyNamed(
+  () => import("./routes/ForgotPasswordPage"),
+  "ForgotPasswordPage"
+);
+const ResetPasswordPage = lazyNamed(
+  () => import("./routes/ResetPasswordPage"),
+  "ResetPasswordPage"
+);
+const AnalyticsOverviewPage = lazyNamed(
+  () => import("./routes/dashboard/AnalyticsOverviewPage"),
+  "AnalyticsOverviewPage"
+);
+const ProfilePage = lazyNamed(() => import("./routes/dashboard/ProfilePage"), "ProfilePage");
+const ProjectsAdminPage = lazyNamed(
+  () => import("./routes/dashboard/ProjectsAdminPage"),
+  "ProjectsAdminPage"
+);
+const BlogAdminPage = lazyNamed(() => import("./routes/dashboard/BlogAdminPage"), "BlogAdminPage");
+const CommentsAdminPage = lazyNamed(
+  () => import("./routes/dashboard/CommentsAdminPage"),
+  "CommentsAdminPage"
+);
+const SkillsAdminPage = lazyNamed(
+  () => import("./routes/dashboard/SkillsAdminPage"),
+  "SkillsAdminPage"
+);
+const ExperienceAdminPage = lazyNamed(
+  () => import("./routes/dashboard/ExperienceAdminPage"),
+  "ExperienceAdminPage"
+);
+const CertificatesAdminPage = lazyNamed(
+  () => import("./routes/dashboard/CertificatesAdminPage"),
+  "CertificatesAdminPage"
+);
+const SocialsAdminPage = lazyNamed(
+  () => import("./routes/dashboard/SocialsAdminPage"),
+  "SocialsAdminPage"
+);
+const MessagesAdminPage = lazyNamed(
+  () => import("./routes/dashboard/MessagesAdminPage"),
+  "MessagesAdminPage"
+);
+const CvAdminPage = lazyNamed(() => import("./routes/dashboard/CvAdminPage"), "CvAdminPage");
+
+function withNoIndex(Comp: ComponentType, title: string) {
+  return function NoIndexRouteView() {
+    usePageSeo({
+      title,
+      description: "Panel administrasi pribadi portofolio.",
+      robots: "noindex, nofollow",
+    });
+    return <Comp />;
+  };
+}
+
+function DashboardShellRoute() {
+  usePageSeo({
+    title: "Dashboard CMS — Ariel Septiadi",
+    description: "Panel administrasi pribadi portofolio.",
+    robots: "noindex, nofollow",
+  });
+  return (
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <LazyDashboardLayout>
+        <Outlet />
+      </LazyDashboardLayout>
+    </Suspense>
+  );
+}
 
 interface CvModalContextValue {
   openCv: () => void;
@@ -129,6 +230,12 @@ function BlogDetailRouteView() {
 function NotFoundView() {
   const cvContext = useContext(CvModalContext);
 
+  usePageSeo({
+    title: "Halaman Tidak Ditemukan — Ariel Septiadi",
+    description: "Tautan yang Anda buka tidak tersedia atau telah dipindahkan.",
+    robots: "noindex, nofollow",
+  });
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar onOpenCv={cvContext?.openCv} />
@@ -194,29 +301,25 @@ const blogDetailRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  component: LoginPage,
+  component: withNoIndex(LoginPage, "Masuk Admin — Ariel Septiadi"),
 });
 
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/forgot-password",
-  component: ForgotPasswordPage,
+  component: withNoIndex(ForgotPasswordPage, "Lupa Password — Ariel Septiadi"),
 });
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reset-password",
-  component: ResetPasswordPage,
+  component: withNoIndex(ResetPasswordPage, "Reset Password — Ariel Septiadi"),
 });
 
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dashboard",
-  component: () => (
-    <DashboardLayout>
-      <Outlet />
-    </DashboardLayout>
-  ),
+  component: DashboardShellRoute,
 });
 
 const dashboardIndexRoute = createRoute({

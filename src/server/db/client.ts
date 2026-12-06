@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS profile (
   website_url TEXT NOT NULL DEFAULT '',
   intro_text TEXT NOT NULL,
   portrait_url TEXT NOT NULL DEFAULT '',
+  favicon_url TEXT NOT NULL DEFAULT '',
   updated_at INTEGER NOT NULL DEFAULT (cast(unixepoch('subsecond') * 1000 as integer))
 );
 
@@ -195,6 +196,10 @@ CREATE INDEX IF NOT EXISTS page_views_visitor_hash_idx ON page_views(visitor_has
 /** Ensures all Better Auth and portfolio tables/indexes exist for fresh or :memory: SQLite DBs. */
 export function initSchema(sqlite: BetterSqlite3Database): void {
   sqlite.exec(SCHEMA_DDL);
+  const profileCols = sqlite.prepare("PRAGMA table_info(profile)").all() as Array<{ name: string }>;
+  if (!profileCols.some((col) => col.name === "favicon_url")) {
+    sqlite.exec("ALTER TABLE profile ADD COLUMN favicon_url TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 /** Opens SQLite (WAL for file-backed DBs, foreign keys enabled) and returns Drizzle instance + raw handle. */

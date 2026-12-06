@@ -11,11 +11,12 @@ const MIME_BY_EXT: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".ico": "image/x-icon",
 };
 
 interface DetectedImage {
-  ext: "png" | "jpg" | "webp";
-  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  ext: "png" | "jpg" | "webp" | "ico";
+  mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/x-icon";
 }
 
 function detectImageType(bytes: Uint8Array): DetectedImage | null {
@@ -51,6 +52,17 @@ function detectImageType(bytes: Uint8Array): DetectedImage | null {
     return { ext: "webp", mimeType: "image/webp" };
   }
 
+  if (
+    bytes.length >= 22 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x00 &&
+    bytes[2] === 0x01 &&
+    bytes[3] === 0x00 &&
+    (bytes[4] !== 0x00 || bytes[5] !== 0x00)
+  ) {
+    return { ext: "ico", mimeType: "image/x-icon" };
+  }
+
   return null;
 }
 
@@ -58,7 +70,7 @@ type SafePathResult =
   | { ok: true; filePath: string; contentType: string }
   | { ok: false; status: 400 | 404 };
 
-async function resolveSafeUploadPath(
+export async function resolveSafeUploadPath(
   uploadDir: string,
   reqPath: string
 ): Promise<SafePathResult> {
@@ -164,7 +176,7 @@ export function createUploadAdminRoutes(uploadDir: string) {
     const detected = detectImageType(bytes);
     if (!detected) {
       return c.json(
-        { error: "Unsupported or invalid image file. Allowed: PNG, JPEG, WebP" },
+        { error: "Unsupported or invalid image file. Allowed: PNG, JPEG, WebP, ICO" },
         400
       );
     }

@@ -13,6 +13,7 @@ import {
 } from "../components/landing/bento-shared";
 import { ApiError, apiFetch, type BlogCommentDto, type BlogDetailDto } from "../lib/api";
 import { FaIcon } from "../lib/icons";
+import { usePageSeo } from "../lib/seo";
 
 export interface BlogDetailPageProps {
   slug: string;
@@ -144,6 +145,32 @@ export function BlogDetailPage({ slug, onOpenCv }: BlogDetailPageProps) {
 
   const post = data?.post ?? null;
   const comments = data?.comments ?? [];
+
+  usePageSeo({
+    title: isNotFound
+      ? "Artikel Tidak Ditemukan — Ariel Septiadi"
+      : post
+        ? `${post.title} — Blog | Ariel Septiadi`
+        : "Artikel Blog — Ariel Septiadi",
+    description: isNotFound
+      ? "Artikel yang Anda cari belum diterbitkan atau sudah dipindahkan."
+      : post?.excerpt || "Catatan teknis dan artikel pengembangan web modern.",
+    canonicalPath: `/blog/${slug}`,
+    robots: isNotFound ? "noindex, nofollow" : "index, follow",
+    ogType: post ? "article" : "website",
+    ogImage: post?.coverImageUrl,
+    jsonLd: post
+      ? {
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: post.title,
+          description: post.excerpt,
+          inLanguage: "id-ID",
+          ...(post.tags.length > 0 ? { keywords: post.tags.join(", ") } : {}),
+          ...(post.publishedAt ? { datePublished: new Date(post.publishedAt).toISOString() } : {}),
+        }
+      : null,
+  });
 
   return (
     <PublicPageShell onOpenCv={onOpenCv}>

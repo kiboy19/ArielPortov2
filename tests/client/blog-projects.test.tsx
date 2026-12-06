@@ -521,7 +521,7 @@ describe("BlogPage & BlogDetailPage", () => {
     expect(screen.getByText("Sari Wijaya")).toBeInTheDocument();
     expect(screen.getByText("Penjelasan ScrollTrigger-nya sangat membantu!")).toBeInTheDocument();
     expect(screen.getByText(/stays plain text/i)).toBeInTheDocument();
-    expect(document.querySelector("script")).not.toBeInTheDocument();
+    expect(document.body.querySelector("script")).not.toBeInTheDocument();
 
     // Validation blocks empty submit
     const submitBtn = screen.getByRole("button", { name: /kirim komentar/i });

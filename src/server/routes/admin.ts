@@ -121,6 +121,7 @@ export function createAdminRoutes(db: AppDatabase) {
       websiteUrl: parsed.data.websiteUrl ?? "",
       introText: parsed.data.introText,
       portraitUrl: parsed.data.portraitUrl ?? "",
+      faviconUrl: parsed.data.faviconUrl ?? "",
     };
 
     const existing = db.select({ id: profile.id }).from(profile).limit(1).get();

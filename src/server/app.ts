@@ -9,6 +9,7 @@ import { createAdminRoutes } from "./routes/admin.js";
 import { createAnalyticsAdminRoutes, createAnalyticsPublicRoutes } from "./routes/analytics.js";
 import { createCvRoutes } from "./routes/cv.js";
 import { createPublicRoutes } from "./routes/public.js";
+import { createSeoRoutes } from "./routes/seo.js";
 import { createUploadAdminRoutes, createUploadPublicRoutes } from "./routes/upload.js";
 
 export interface ServerEnv {
@@ -93,6 +94,15 @@ export function createApp(deps: AppDeps) {
   app.route("/api/admin", createAnalyticsAdminRoutes(deps.db));
 
   app.route("/uploads", createUploadPublicRoutes(deps.env.uploadDir));
+  app.route(
+    "/",
+    createSeoRoutes({
+      db: deps.db,
+      uploadDir: deps.env.uploadDir,
+      baseURL: deps.env.baseURL,
+      clientURL: deps.env.clientURL,
+    })
+  );
 
   return app;
 }

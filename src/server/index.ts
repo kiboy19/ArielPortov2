@@ -5,14 +5,18 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import type { Env, Hono } from "hono";
 import { createApp } from "./app.js";
-import { createDb } from "./db/client.js";
+import { createDb, type AppDatabase } from "./db/client.js";
+import { injectSeoIntoHtml, resolveRouteSeo } from "./routes/seo.js";
 
 function isBackendRoute(reqPath: string): boolean {
   return (
     reqPath === "/api" ||
     reqPath.startsWith("/api/") ||
     reqPath === "/uploads" ||
-    reqPath.startsWith("/uploads/")
+    reqPath.startsWith("/uploads/") ||
+    reqPath === "/robots.txt" ||
+    reqPath === "/sitemap.xml" ||
+    reqPath === "/favicon.ico"
   );
 }
 
@@ -33,10 +37,10 @@ function resolveClientDistDir(explicitDir?: string): string {
   return cwdDist;
 }
 
-/** Attaches static Vite SPA serving and index.html fallback when dist/client/index.html exists. */
+/** Attaches static Vite SPA serving and SEO-injected index.html fallback when dist/client/index.html exists. */
 export function attachSpaRoutes<E extends Env>(
   app: Hono<E>,
-  opts?: { clientDir?: string; nodeEnv?: string }
+  opts?: { clientDir?: string; nodeEnv?: string; db?: AppDatabase; siteOrigin?: string }
 ): boolean {
   const clientDir = resolveClientDistDir(opts?.clientDir);
   const indexHtmlPath = path.join(clientDir, "index.html");
@@ -50,14 +54,21 @@ export function attachSpaRoutes<E extends Env>(
   const staticMiddleware = serveStatic({ root: clientDir });
 
   app.use("*", async (c, next) => {
-    if (isBackendRoute(c.req.path)) return next();
+    if (isBackendRoute(c.req.path) || c.req.path === "/" || c.req.path === "/index.html") {
+      return next();
+    }
     return staticMiddleware(c, next);
   });
 
   app.get("*", async (c, next) => {
     if (isBackendRoute(c.req.path)) return next();
-    const html = await fs.promises.readFile(indexHtmlPath, "utf8");
-    return c.html(html);
+    const rawHtml = await fs.promises.readFile(indexHtmlPath, "utf8");
+    if (!opts?.db) {
+      return c.html(rawHtml);
+    }
+    const fallbackOrigin = opts.siteOrigin || new URL(c.req.url).origin;
+    const seo = resolveRouteSeo(opts.db, c.req.path, fallbackOrigin);
+    return c.html(injectSeoIntoHtml(rawHtml, seo), seo.status);
   });
 
   return true;
@@ -99,7 +110,11 @@ function startServer(): void {
     env: { baseURL, authSecret, uploadDir, clientURL, nodeEnv },
   });
 
-  const spaAttached = attachSpaRoutes(app, { nodeEnv });
+  const spaAttached = attachSpaRoutes(app, {
+    nodeEnv,
+    db,
+    siteOrigin: clientURL || baseURL,
+  });
 
   const server = serve({ fetch: app.fetch, port }, (info) => {
     console.info(

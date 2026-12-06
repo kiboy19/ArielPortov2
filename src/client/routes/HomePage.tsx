@@ -12,6 +12,7 @@ import { ProjectDeck } from "../components/landing/ProjectDeck";
 import { SkillDock } from "../components/landing/SkillDock";
 import { apiFetch, type PortfolioDataDto } from "../lib/api";
 import { FaIcon } from "../lib/icons";
+import { applyFavicon, usePageSeo } from "../lib/seo";
 
 export interface HomePageProps {
   onOpenCv?: () => void;
@@ -65,6 +66,52 @@ export function HomePage({ onOpenCv }: HomePageProps) {
   }, [data]);
 
   const profile = data?.profile ?? null;
+
+  useEffect(() => {
+    if (profile) {
+      applyFavicon(profile.faviconUrl);
+    }
+  }, [profile]);
+
+  const fullName = profile?.fullName || "Muhamad Ariel Septiadi";
+  const shortName = profile?.shortName || "Ariel Septiadi";
+  const headline = profile?.headline || "Front-End Developer & UI/UX Designer";
+  const description =
+    profile?.introText ||
+    `Portfolio & CMS pribadi ${fullName} — ${headline} berbasis di Bandung.`;
+  const siteUrl = profile?.websiteUrl || undefined;
+  const activeSocialUrls = (data?.socials ?? [])
+    .filter((s) => s.isActive && /^https?:\/\//i.test(s.url))
+    .map((s) => s.url);
+
+  usePageSeo({
+    title: `${fullName} — ${headline}`,
+    description,
+    canonicalPath: "/",
+    siteUrl,
+    ogType: "website",
+    ogImage: profile?.portraitUrl,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          name: fullName,
+          alternateName: shortName,
+          jobTitle: headline,
+          description,
+          url: siteUrl || "https://ariel.web.id/",
+          ...(activeSocialUrls.length > 0 ? { sameAs: activeSocialUrls } : {}),
+        },
+        {
+          "@type": "WebSite",
+          name: `${shortName} Portfolio`,
+          url: siteUrl || "https://ariel.web.id/",
+          inLanguage: "id-ID",
+        },
+      ],
+    },
+  });
 
   return (
     <div className="flex min-h-screen flex-col">

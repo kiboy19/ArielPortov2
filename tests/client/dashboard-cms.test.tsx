@@ -436,6 +436,13 @@ describe("Admin CMS Modules", () => {
     expect(await screen.findByDisplayValue("Muhamad Ariel Septiadi")).toBeInTheDocument();
     expect(screen.getByText(/Landing Hero & Ringkasan CV ATS/i)).toBeInTheDocument();
 
+    // Dynamic favicon field accepts ICO + updates <link rel="icon"> after save
+    const faviconInput = screen.getByLabelText(/favicon website/i) as HTMLInputElement;
+    expect(faviconInput).toHaveAttribute(
+      "accept",
+      "image/png,image/jpeg,image/webp,image/x-icon,.ico"
+    );
+
     fireEvent.change(screen.getByLabelText(/headline/i), {
       target: { value: "Senior Front-End Engineer" },
     });
@@ -449,6 +456,7 @@ describe("Admin CMS Modules", () => {
     });
 
     expect(await screen.findByRole("status")).toHaveTextContent(/profil berhasil disimpan/i);
+    expect(document.head.querySelector('link[rel="icon"]')).toBeInTheDocument();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["portfolio"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["cv"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["cv-data"] });

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiFetch, type PortfolioDataDto } from "../../lib/api";
 import { FaIcon } from "../../lib/icons";
+import { applyFavicon } from "../../lib/seo";
 import { Footer } from "../Footer";
 import { Navbar } from "../Navbar";
 
@@ -192,6 +193,12 @@ export function PublicPageShell({
   });
 
   const profile = data?.profile ?? null;
+
+  useEffect(() => {
+    if (profile) {
+      applyFavicon(profile.faviconUrl);
+    }
+  }, [profile]);
 
   return (
     <div className="flex min-h-screen flex-col">

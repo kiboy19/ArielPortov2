@@ -11,10 +11,18 @@ export interface ImageUploadFieldProps {
   uploader?: (file: File) => Promise<string>;
   hint?: string;
   id?: string;
+  allowIco?: boolean;
 }
 
 const MAX_CLIENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const ALLOWED_ICO_MIMES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+]);
 
 async function defaultImageUploader(file: File): Promise<string> {
   const formData = new FormData();
@@ -34,6 +42,7 @@ export function ImageUploadField({
   uploader = defaultImageUploader,
   hint = "Format PNG, JPEG, atau WebP (maks. 5 MB).",
   id,
+  allowIco = false,
 }: ImageUploadFieldProps) {
   const generatedId = useId();
   const inputId = id ?? `upload-${generatedId}`;
@@ -41,14 +50,23 @@ export function ImageUploadField({
   const [error, setError] = useState<string | null>(null);
 
   const hasValidPreview = isSafeMediaUrl(value);
+  const allowedMimes = allowIco ? ALLOWED_ICO_MIMES : ALLOWED_MIME_TYPES;
+  const acceptAttr = allowIco
+    ? "image/png,image/jpeg,image/webp,image/x-icon,.ico"
+    : "image/png,image/jpeg,image/webp";
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
 
-    if (file.type && !ALLOWED_MIME_TYPES.has(file.type)) {
-      setError("Format gambar harus PNG, JPEG, atau WebP.");
+    const isIcoByName = allowIco && file.name.toLowerCase().endsWith(".ico");
+    if (file.type && !allowedMimes.has(file.type) && !isIcoByName) {
+      setError(
+        allowIco
+          ? "Format ikon harus PNG, JPEG, WebP, atau ICO."
+          : "Format gambar harus PNG, JPEG, atau WebP."
+      );
       return;
     }
 
@@ -94,7 +112,7 @@ export function ImageUploadField({
             <input
               id={inputId}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept={acceptAttr}
               disabled={uploading}
               aria-busy={uploading}
               onChange={(event) => void handleFileChange(event)}

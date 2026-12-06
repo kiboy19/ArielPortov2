@@ -100,6 +100,7 @@ export const profile = sqliteTable("profile", {
   websiteUrl: text("website_url").notNull().default(""),
   introText: text("intro_text").notNull(),
   portraitUrl: text("portrait_url").notNull().default(""),
+  faviconUrl: text("favicon_url").notNull().default(""),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(nowMs)
     .$onUpdate(() => new Date())
