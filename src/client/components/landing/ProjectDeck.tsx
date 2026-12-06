@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@tanstack/react-router";
 import gsap from "gsap";
@@ -11,27 +11,38 @@ gsap.registerPlugin(useGSAP);
 
 let scrollTriggerRegistered = false;
 
+/** Registers ScrollTrigger strictly outside any gsap.context/useGSAP scope so internal delayedCalls never bind to a component ref. */
+function ensureScrollTriggerRegistered(): void {
+  if (scrollTriggerRegistered) return;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+  gsap.registerPlugin(ScrollTrigger);
+  scrollTriggerRegistered = true;
+}
+
+ensureScrollTriggerRegistered();
+
 export interface ProjectDeckProps {
   projects: ProjectDto[];
 }
 
 export function ProjectDeck({ projects }: ProjectDeckProps) {
-  const deckRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const projectIds = projects.map((project) => project.id).join(",");
+
+  useLayoutEffect(() => {
+    ensureScrollTriggerRegistered();
+  }, []);
 
   useGSAP(
     () => {
       if (projects.length <= 1) return;
       if (prefersReducedMotion()) return;
-      if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-
-      if (!scrollTriggerRegistered) {
-        gsap.registerPlugin(ScrollTrigger);
-        scrollTriggerRegistered = true;
-      }
+      if (!scrollTriggerRegistered) return;
+      if (!sectionRef.current) return;
 
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px)", () => {
-        const cards = gsap.utils.toArray<HTMLElement>(".deck-card", deckRef.current);
+        const cards = gsap.utils.toArray<HTMLElement>(".deck-card", sectionRef.current);
         cards.forEach((card, index) => {
           if (index === cards.length - 1) return;
           gsap.to(card, {
@@ -47,12 +58,14 @@ export function ProjectDeck({ projects }: ProjectDeckProps) {
           });
         });
       });
+
+      return () => mm.revert();
     },
-    { scope: deckRef, dependencies: [projects.length] }
+    { scope: sectionRef, dependencies: [projectIds] }
   );
 
   return (
-    <section id="projects" className="py-16">
+    <section ref={sectionRef} id="projects" className="py-16">
       <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-[clamp(1.85rem,3.6vw,2.85rem)] font-bold text-[var(--text)]">
@@ -74,7 +87,7 @@ export function ProjectDeck({ projects }: ProjectDeckProps) {
           Belum ada project unggulan yang ditampilkan saat ini.
         </div>
       ) : (
-        <div ref={deckRef} className="relative grid gap-8">
+        <div className="relative grid gap-8">
           {projects.map((project, index) => {
             const num = String(index + 1).padStart(2, "0");
             const safeLive = isSafeUrl(project.liveUrl) ? project.liveUrl : null;

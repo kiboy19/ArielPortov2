@@ -660,4 +660,48 @@ describe("Landing Page Components (Tactile Bento OS)", () => {
     expect(workTab).toHaveAttribute("aria-selected", "true");
     expect(document.activeElement).toBe(workTab);
   });
+
+  it("ProjectDeck never logs GSAP 'Invalid scope' when desktop motion is enabled, empty, or refreshed", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("min-width: 1024px"),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const gsapMod = await import("gsap");
+      const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+
+      const emptyView = renderWithTestShell(<ProjectDeck projects={[]} />);
+      expect(await screen.findByText(/belum ada project unggulan/i)).toBeInTheDocument();
+      emptyView.unmount();
+
+      const fullView = renderWithTestShell(<ProjectDeck projects={SAMPLE_PORTFOLIO.featuredProjects} />);
+      expect(await screen.findByText("Rajahemat V2")).toBeInTheDocument();
+      fullView.unmount();
+
+      // Trigger ScrollTrigger's internal _resizeDelay (200ms delayedCall) after unmount
+      window.dispatchEvent(new Event("resize"));
+      await new Promise((r) => setTimeout(r, 260));
+      gsapMod.default.ticker.tick();
+      ScrollTrigger.refresh();
+
+      const invalidScopeCalls = warnSpy.mock.calls.filter((args) =>
+        args.some((arg) => String(arg).includes("Invalid scope"))
+      );
+      expect(invalidScopeCalls).toHaveLength(0);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });
